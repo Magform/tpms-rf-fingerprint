@@ -1,0 +1,6 @@
+# Python 3.14
+numpy
+scipy
+pandas
+matplotlib
+# optional: jupyter (notebook), uhd (system package, python3-uhd / libuhd) for capture tools

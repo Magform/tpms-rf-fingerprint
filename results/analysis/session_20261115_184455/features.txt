@@ -1,0 +1,30 @@
+RX calibration: +1.999 ppm mean from 68 entries (spread 0.074 ppm, interpolated per burst)
+  seg_002/g001_433.92M_2048k.cs16  cfo=   +1921Hz dev= 39338Hz rise=  3.9us snr=  22dB  Renault:S030
+  seg_003/g001_433.92M_2048k.cs16  cfo=   -3066Hz dev= 39316Hz rise= 22.5us snr=  14dB  Ford:S031
+  seg_003/g002_433.92M_2048k.cs16  cfo=   -2974Hz dev= 39333Hz rise= 41.5us snr=  14dB  Ford:S031
+  seg_003/g003_433.92M_2048k.cs16  cfo=   -3349Hz dev= 39543Hz rise=  5.9us snr=  15dB  Ford:S031
+  seg_003/g004_433.92M_2048k.cs16  cfo=   +2123Hz dev= 34494Hz rise= 26.9us snr=  15dB  Ford:S032
+  seg_008/g001_433.92M_2048k.cs16  cfo=   +3839Hz dev= 40529Hz rise=  nanus snr=  13dB  Ford:S033
+  seg_008/g002_433.92M_2048k.cs16  cfo=   +3887Hz dev= 40563Hz rise=  2.4us snr=  17dB  Ford:S034
+  seg_008/g003_433.92M_2048k.cs16  cfo=   +3868Hz dev= 40529Hz rise=  2.0us snr=  20dB  Ford:S034
+  seg_009/g001_433.92M_2048k.cs16  cfo=   +3585Hz dev=     0Hz rise=  7.8us snr=  12dB  Schrader-EG53MA4:S035
+  seg_009/g002_433.92M_2048k.cs16  cfo=   +2946Hz dev=     0Hz rise=  2.4us snr=  18dB  Schrader-EG53MA4:S035
+  seg_009/g003_433.92M_2048k.cs16  cfo=   +2839Hz dev=     0Hz rise=  5.9us snr=  14dB  Schrader-EG53MA4:S035
+  seg_013/g001_433.92M_2048k.cs16  cfo=   -5407Hz dev= 34918Hz rise=  6.3us snr=  19dB  Ford:S001
+  seg_013/g002_433.92M_2048k.cs16  cfo=   -5385Hz dev= 34924Hz rise= 36.1us snr=  15dB  Ford:S001
+  seg_013/g003_433.92M_2048k.cs16  cfo=   -5391Hz dev= 34931Hz rise=  nanus snr=  14dB  Ford:S001
+  seg_017/g001_433.92M_2048k.cs16  cfo=    -849Hz dev= 40483Hz rise= 22.0us snr=  14dB  Ford:S010
+  seg_017/g002_433.92M_2048k.cs16  cfo=    -863Hz dev= 40495Hz rise= 11.7us snr=  16dB  Ford:S010
+  seg_017/g003_433.92M_2048k.cs16  cfo=    -850Hz dev= 40457Hz rise=  7.3us snr=  16dB  Ford:S010
+  seg_017/g004_433.92M_2048k.cs16  cfo=   +3138Hz dev= 40496Hz rise= 11.2us snr=  11dB  Ford:S036
+  seg_050/g001_433.92M_2048k.cs16  cfo=   -3129Hz dev=     0Hz rise=  7.3us snr=  16dB  Schrader-EG53MA4:S037
+  seg_050/g002_433.92M_2048k.cs16  cfo=   -3752Hz dev=     0Hz rise=  1.5us snr=  16dB  Schrader-EG53MA4:S037
+  seg_050/g003_433.92M_2048k.cs16  cfo=   -4322Hz dev=     0Hz rise= 43.0us snr=  15dB  Schrader-EG53MA4:S037
+  seg_050/g004_433.92M_2048k.cs16  cfo=   -3034Hz dev=     0Hz rise= 22.9us snr=  15dB  Schrader-EG53MA4:S037
+  seg_056/g001_433.92M_2048k.cs16  cfo=   -4682Hz dev= 35094Hz rise= 36.6us snr=  15dB  Ford:S038
+  seg_056/g002_433.92M_2048k.cs16  cfo=   -4853Hz dev= 34926Hz rise= 19.5us snr=  16dB  Ford:S038
+  seg_056/g003_433.92M_2048k.cs16  cfo=   -4686Hz dev= 35091Hz rise= 31.2us snr=  16dB  Ford:S038
+  seg_056/g004_433.92M_2048k.cs16  cfo=   -4675Hz dev= 35121Hz rise= 22.0us snr=  16dB  Ford:S038
+  seg_056/g005_433.92M_2048k.cs16  cfo=   -4647Hz dev= 35142Hz rise= 38.1us snr=  15dB  Ford:S001
+
+wrote 27 feature rows -> results/analysis/session_20261115_184455/features.csv

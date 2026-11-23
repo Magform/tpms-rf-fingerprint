@@ -1,0 +1,1 @@
+{"time": "1794915708.730331", "protocol": 89, "model": "Ford", "type": "TPMS", "id": "S051", "pressure_PSI": 35.5, "temperature_C": 12.0, "moving": 1, "learn": 0, "code": "8e4444", "unknown": "00", "unknown_3": "0", "mic": "CHECKSUM", "mod": "FSK", "freq1": 434.094, "freq2": 433.87, "rssi": -38.805, "snr": 9.777, "noise": -48.582}

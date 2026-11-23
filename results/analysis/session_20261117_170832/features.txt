@@ -1,0 +1,5 @@
+RX calibration: +1.996 ppm mean from 2 entries (spread 0.007 ppm, interpolated per burst)
+  seg_001/g001_433.92M_2048k.cs16  cfo=    +129Hz dev= 39836Hz rise=  7.3us snr=  17dB  Ford:S060
+  seg_001/g002_433.92M_2048k.cs16  cfo=    +955Hz dev= 40614Hz rise= 37.6us snr=  13dB  Ford:S061
+
+wrote 2 feature rows -> results/analysis/session_20261117_170832/features.csv

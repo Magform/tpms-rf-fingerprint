@@ -1,0 +1,6 @@
+RX calibration: +2.008 ppm mean from 3 entries (spread 0.011 ppm, interpolated per burst)
+  seg_002/g001_433.92M_2048k.cs16  cfo=  +12613Hz dev= 39510Hz rise=  6.8us snr=  19dB  Abarth-124Spider:S039
+  seg_002/g002_433.92M_2048k.cs16  cfo=  +12647Hz dev= 39544Hz rise=  7.3us snr=  16dB  Abarth-124Spider:S039
+  seg_002/g003_433.92M_2048k.cs16  cfo=  +24717Hz dev= 39104Hz rise=  1.0us snr=  19dB  Abarth-124Spider:S040
+
+wrote 3 feature rows -> results/analysis/session_20261116_175439/features.csv

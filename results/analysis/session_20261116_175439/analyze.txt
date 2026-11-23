@@ -1,0 +1,13 @@
+
+3 bursts; distance features: cfo_hz, deviation_hz
+2 labelled sensors: Abarth-124Spider:S039, Abarth-124Spider:S040
+
+per-sensor summary (mean +/- std):
+  sensor                   n       cfo_hz     dev_hz   rise_us    obw_hz
+  Abarth-124Spider:S039    2   12630+/-17 39527+/-17      7.1     489000
+  Abarth-124Spider:S040    1    24717+/-0  39104+/-0      1.0     444000
+
+separability (1-NN leave-one-out agreement): 100% of 2 bursts from sensors heard >= 2 times (1 single-burst sensors only act as distractors)
+unsupervised k=2 cluster purity vs true sensors: 100%
+VERDICT: sensors separate cleanly
+plot -> results/analysis/session_20261116_175439/rf_dna.png

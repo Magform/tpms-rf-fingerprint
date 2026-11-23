@@ -1,0 +1,1 @@
+{"time": "1794690081.601897", "protocol": 82, "model": "Citroen", "type": "TPMS", "id": "S019", "state": "de", "flags": 0, "repeat": 11, "pressure_kPa": 113.212, "temperature_C": 9.0, "maybe_battery": 24, "mic": "CHECKSUM", "mod": "FSK", "freq1": 433.981, "freq2": 433.875, "rssi": -48.302, "snr": 13.064, "noise": -61.366}

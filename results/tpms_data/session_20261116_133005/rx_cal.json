@@ -1,0 +1,78 @@
+{
+  "entries": [
+    {
+      "ppm": 1.9964338218588626,
+      "ppm_sigma": 0.016664646329545008,
+      "unix_time": 1794832231.2599866,
+      "method": "lte",
+      "resolved_by": "multi-band consistent (2 carriers)",
+      "carriers": [
+        {
+          "freq": 2137520000.0,
+          "tuned": 2137519999.999998,
+          "eps_hz": 5760.28173828125,
+          "eps_sigma_hz": 9.195441213936906,
+          "pss_metric": 53.4,
+          "nid2": 1,
+          "gain_db": 70.0,
+          "band": 1
+        },
+        {
+          "freq": 1820020000.0,
+          "tuned": 1820020000.0023816,
+          "eps_hz": 6329.373046875,
+          "eps_sigma_hz": 11.412527430200011,
+          "pss_metric": 19.7,
+          "nid2": 1,
+          "gain_db": 70.0,
+          "band": 3
+        }
+      ],
+      "rx_temp_c": 35.789474,
+      "serial": "REDACTED",
+      "note": "session start"
+    },
+    {
+      "ppm": 1.9940180641479324,
+      "ppm_sigma": 0.008610723800650533,
+      "unix_time": 1794833145.1768932,
+      "method": "lte",
+      "resolved_by": "multi-band consistent (3 carriers)",
+      "carriers": [
+        {
+          "freq": 1807520000.0,
+          "tuned": 1807520000.0023801,
+          "eps_hz": 6375.96630859375,
+          "eps_sigma_hz": 5.27983075726099,
+          "pss_metric": 323.2,
+          "nid2": 0,
+          "gain_db": 50.0,
+          "band": 3
+        },
+        {
+          "freq": 2137520000.0,
+          "tuned": 2137519999.999998,
+          "eps_hz": 5751.13818359375,
+          "eps_sigma_hz": 4.179659629443645,
+          "pss_metric": 286.7,
+          "nid2": 1,
+          "gain_db": 50.0,
+          "band": 1
+        },
+        {
+          "freq": 1820020000.0,
+          "tuned": 1820020000.0023816,
+          "eps_hz": 6379.40478515625,
+          "eps_sigma_hz": 1.6081124690181412,
+          "pss_metric": 79.4,
+          "nid2": 0,
+          "gain_db": 40.0,
+          "band": 3
+        }
+      ],
+      "rx_temp_c": 44.561401,
+      "serial": "REDACTED",
+      "note": "periodic"
+    }
+  ]
+}

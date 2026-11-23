@@ -1,0 +1,1 @@
+{"time": "1794934062.744418", "protocol": 60, "model": "Schrader", "type": "TPMS", "flags": "0f", "id": "S062", "pressure_kPa": 257.5, "temperature_C": 12.0, "mic": "CRC", "mod": "ASK", "freq": 433.937, "rssi": -39.782, "snr": 18.486, "noise": -58.268}

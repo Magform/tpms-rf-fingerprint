@@ -1,0 +1,46 @@
+{
+  "entries": [
+    {
+      "ppm": 1.9308823465963358,
+      "ppm_sigma": 0.029669303014401294,
+      "unix_time": 1794696313.336392,
+      "method": "lte",
+      "resolved_by": "multi-band consistent (3 carriers)",
+      "carriers": [
+        {
+          "freq": 1807520000.0,
+          "tuned": 1807520000.0023801,
+          "eps_hz": 6564.2216796875,
+          "eps_sigma_hz": 9.207576134633088,
+          "pss_metric": 216.3,
+          "nid2": 1,
+          "gain_db": 70.0,
+          "band": 3
+        },
+        {
+          "freq": 2137520000.0,
+          "tuned": 2137519999.999998,
+          "eps_hz": 5873.4072265625,
+          "eps_sigma_hz": 9.364981267708934,
+          "pss_metric": 152.4,
+          "nid2": 1,
+          "gain_db": 70.0,
+          "band": 1
+        },
+        {
+          "freq": 1820020000.0,
+          "tuned": 1820020000.0023816,
+          "eps_hz": 6432.46435546875,
+          "eps_sigma_hz": 5.060477669646448,
+          "pss_metric": 76.1,
+          "nid2": 1,
+          "gain_db": 70.0,
+          "band": 3
+        }
+      ],
+      "rx_temp_c": 29.941522,
+      "serial": "REDACTED",
+      "note": "session start"
+    }
+  ]
+}

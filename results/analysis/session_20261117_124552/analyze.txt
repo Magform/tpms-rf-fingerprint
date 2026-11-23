@@ -1,0 +1,15 @@
+
+8 bursts; distance features: cfo_hz, deviation_hz
+4 labelled sensors: Ford:S054, Ford:S055, Renault-0435R:S053, Renault:S056
+
+per-sensor summary (mean +/- std):
+  sensor                   n       cfo_hz     dev_hz   rise_us    obw_hz
+  Ford:S054                1    -1849+/-0  40484+/-0      3.4     344000
+  Ford:S055                2    -1122+/-4 40551+/-32      4.2     736000
+  Renault-0435R:S053       3   25748+/-16 34939+/-12      3.6     668667
+  Renault:S056             2    -325+/-12  39050+/-4      3.7     880000
+
+separability (1-NN leave-one-out agreement): 100% of 7 bursts from sensors heard >= 2 times (1 single-burst sensors only act as distractors)
+unsupervised k=4 cluster purity vs true sensors: 100%
+VERDICT: sensors separate cleanly
+plot -> results/analysis/session_20261117_124552/rf_dna.png

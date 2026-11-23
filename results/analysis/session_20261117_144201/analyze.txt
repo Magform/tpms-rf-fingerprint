@@ -1,0 +1,13 @@
+
+9 bursts; distance features: cfo_hz, deviation_hz
+2 labelled sensors: Schrader-EG53MA4:S058, Schrader:S057
+
+per-sensor summary (mean +/- std):
+  sensor                   n       cfo_hz     dev_hz   rise_us    obw_hz
+  Schrader-EG53MA4:S058    1    12986+/-0   4118+/-0     11.7    1647484
+  Schrader:S057            7    6084+/-72      0+/-0      6.1     830024
+
+separability (1-NN leave-one-out agreement): 100% of 7 bursts from sensors heard >= 2 times (1 single-burst sensors only act as distractors)
+unsupervised k=2 cluster purity vs true sensors: 100%
+VERDICT: sensors separate cleanly
+plot -> results/analysis/session_20261117_144201/rf_dna.png

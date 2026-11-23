@@ -1,0 +1,2 @@
+file,label,label_src,pkg_time,sensor_temp_c,pressure,mod_decoded,cfo_hz,cfo_tt_hz,mod_est,centroid_hz,deviation_hz,obw_hz,rise_us,drift_hz,env_cv,dur_us,snr_db,n_samp,cfo_raw_hz,rx_ppm
+seg_001/g001_433.92M_2048k.cs16,Renault:S029,replay+live,1794758730.956358,11.0,185.25,FSK,-353.3556253314018,19486.22216796875,FSK,8226.682189224144,38228.163722319136,754000.0,3.90625,-52123.80859375,0.14447548985481262,9676.26953125,17.750343322753906,19817,-1209.3019154815775,1.972595583581761

@@ -1,0 +1,24 @@
+[Unit]
+Description=TPMS RF capture (USRP B200 + rtl_433) with LTE receiver calibration
+After=local-fs.target time-sync.target
+Wants=time-sync.target
+
+[Service]
+Type=simple
+User=@USER@
+EnvironmentFile=/etc/default/tpms-capture
+WorkingDirectory=@REPO@
+ExecStartPre=+@REPO@/pi/led_perms.sh setup
+ExecStart=/usr/bin/python3 -u @REPO@/pi/capture_daemon.py
+ExecStopPost=+@REPO@/pi/led_perms.sh restore
+# SIGTERM goes to the daemon only (mixed); it stops rtl_433 cleanly and runs
+# a last calibration. Anything still alive at the timeout gets SIGKILL.
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=120
+Restart=on-failure
+RestartSec=10
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

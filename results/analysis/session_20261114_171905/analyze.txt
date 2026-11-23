@@ -1,0 +1,25 @@
+
+42 bursts; distance features: cfo_hz, deviation_hz
+14 labelled sensors: Citroen:S019, Ford:S001, Ford:S002, Ford:S010, Ford:S011, Ford:S018, Hyundai-VDO:S009, Hyundai-VDO:S015, Hyundai-VDO:S016, Renault:S012, Renault:S013, Schrader-EG53MA4:S003, Schrader-EG53MA4:S014, Schrader:S017
+
+per-sensor summary (mean +/- std):
+  sensor                   n       cfo_hz     dev_hz   rise_us    obw_hz
+  Citroen:S019             1     8671+/-0  34574+/-0      6.8     540000
+  Ford:S001                1    -4710+/-0  35129+/-0     60.5    1646000
+  Ford:S002                3   -6878+/-15 34940+/-10     10.9    1517333
+  Ford:S010                3     -865+/-3  40455+/-9      2.4     463333
+  Ford:S011                1     2313+/-0  40621+/-0     20.5    1468000
+  Ford:S018                2     876+/-12  40678+/-7      3.7     574000
+  Hyundai-VDO:S009         2     7078+/-4  36392+/-5      2.0     299000
+  Hyundai-VDO:S015         2   13692+/-10  35918+/-9      1.7     196000
+  Hyundai-VDO:S016         3   13124+/-15 35352+/-51     10.1     223333
+  Renault:S012             1    -3110+/-0  39269+/-0      2.0     300000
+  Renault:S013             1     2392+/-0  38503+/-0      2.9     294000
+  Schrader-EG53MA4:S003    1   -12166+/-0   2999+/-0      3.9       4171
+  Schrader-EG53MA4:S014    3  -4269+/-419      0+/-0      7.8    1087318
+  Schrader:S017            4    6210+/-53      0+/-0      3.3    1509246
+
+separability (1-NN leave-one-out agreement): 100% of 22 bursts from sensors heard >= 2 times (6 single-burst sensors only act as distractors)
+unsupervised k=14 cluster purity vs true sensors: 89%
+VERDICT: sensors separate cleanly
+plot -> results/analysis/session_20261114_171905/rf_dna.png

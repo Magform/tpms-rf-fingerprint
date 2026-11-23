@@ -1,0 +1,11 @@
+RX calibration: +2.000 ppm mean from 4 entries (spread 0.029 ppm, interpolated per burst)
+  seg_001/g001_433.92M_2048k.cs16  cfo=  +25743Hz dev= 34925Hz rise=  1.5us snr=  27dB  Renault-0435R:S053
+  seg_001/g002_433.92M_2048k.cs16  cfo=  +25732Hz dev= 34938Hz rise=  2.9us snr=  25dB  Renault-0435R:S053
+  seg_001/g003_433.92M_2048k.cs16  cfo=  +25770Hz dev= 34954Hz rise=  6.3us snr=  15dB  Renault-0435R:S053
+  seg_001/g004_433.92M_2048k.cs16  cfo=   -1849Hz dev= 40484Hz rise=  3.4us snr=  21dB  Ford:S054
+  seg_001/g005_433.92M_2048k.cs16  cfo=   -1118Hz dev= 40583Hz rise=  2.9us snr=  20dB  Ford:S055
+  seg_001/g006_433.92M_2048k.cs16  cfo=   -1127Hz dev= 40519Hz rise=  5.4us snr=  17dB  Ford:S055
+  seg_003/g001_433.92M_2048k.cs16  cfo=    -313Hz dev= 39046Hz rise=  2.4us snr=  22dB  Renault:S056
+  seg_003/g002_433.92M_2048k.cs16  cfo=    -337Hz dev= 39053Hz rise=  4.9us snr=  16dB  Renault:S056
+
+wrote 8 feature rows -> results/analysis/session_20261117_124552/features.csv

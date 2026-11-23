@@ -1,0 +1,16 @@
+{
+  "state": "error: rtl_433 failing (SDR connected? powered?)",
+  "time": 1795021528.977488,
+  "time_local": "2026-11-18 18:05:28",
+  "session": "/home/pi/tpms_data/session_20261118_175526",
+  "segment": 15,
+  "decodes": 0,
+  "sensors_seen": {},
+  "last_decode": null,
+  "last_cal": {
+    "time": 1795020928.1764514,
+    "ok": false,
+    "msg": "exit 1",
+    "note": "session start"
+  }
+}

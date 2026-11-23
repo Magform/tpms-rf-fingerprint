@@ -1,0 +1,1 @@
+{"time": "1794901975.617630", "protocol": 90, "model": "Renault", "type": "TPMS", "id": "S050", "flags": "34", "pressure_kPa": 243.0, "temperature_C": 14.0, "mic": "CRC", "mod": "FSK", "freq1": 433.98, "freq2": 433.868, "rssi": -42.212, "snr": 7.428, "noise": -49.641}

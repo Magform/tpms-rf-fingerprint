@@ -1,0 +1,28 @@
+{
+  "start_unix": 1794692474.9240816,
+  "start_local": "2026-11-14 22:41:14 CET",
+  "clock_synced_at_start": false,
+  "host": "pi",
+  "boot_id": "REDACTED",
+  "rtl_433": [],
+  "config": {
+    "data_dir": "/home/pi/tpms_data",
+    "rate": "2048k",
+    "gain": 40.0,
+    "band": "eu",
+    "antenna": "RX2",
+    "save": "known",
+    "cal_interval_min": 15.0,
+    "cal_on_stop": true,
+    "cal_bands": "20,3,1,7,8",
+    "cal_antenna": "RX2",
+    "cal_gain": "50",
+    "led": "ACT"
+  },
+  "stop_unix": 1794696298.9420927,
+  "stop_local": "2026-11-14 23:44:58 CET",
+  "segments": 6,
+  "decodes": 0,
+  "sensors_seen": {},
+  "clock_synced_at_stop": true
+}
