@@ -1,7 +1,7 @@
 # TPMS RF fingerprinting
 
 Project: **specific-emitter identification (RF-DNA) of car TPMS sensors**.
-The goal is to show that randomising TPMS IDs would not stop tracking, because each sensor's radio hardware has a fingerprint (mainly its carrier-frequencyoffset and FSK deviation) that can be recognised again on a different day.
+The goal is to show that randomising TPMS IDs would not stop tracking, because each sensor's radio hardware has a fingerprint (mainly its carrier-frequency offset and FSK deviation) that can be recognised again on a different day.
 
 Hardware: USRP B200 + Raspberry Pi 5 (headless capture), rtl_433 for decoding, receiver calibration from LTE base stations (no external reference clock).
 

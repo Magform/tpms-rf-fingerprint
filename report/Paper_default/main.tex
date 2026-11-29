@@ -1,0 +1,50 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+%Template version as of 6/27/2024
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+% Marks text still to be written
+\newcommand{\placeholder}[1]{\textcolor{red}{[#1]}}
+
+\begin{document}
+
+% Fill in the reference paper title here
+\newcommand{\refpapertitle}{\placeholder{Title of the reference paper}}
+
+\title{Report for the Course on\\Cyber-Physical Systems and IoT Security\\[0.6ex]
+{\large Reference paper: \refpapertitle~\cite{refpaper}}}
+
+% Add one \and + author block here for each other person involved
+\author{
+\IEEEauthorblockN{Nicolas Ferraresso}
+\IEEEauthorblockA{
+nicolas.ferraresso@studenti.unipd.it\\
+Department of Matematics, \\
+University of Padova, Padova, Italy}}
+\IEEEauthorblockN{Dante Geretto}
+\IEEEauthorblockA{
+dante.geretto@studenti.unipd.it\\
+Department of Matematics, \\
+University of Padova, Padova, Italy}}
+
+\maketitle
+
+\input{folder/objectives}
+\input{folder/setup}
+\input{folder/experiments}
+\input{folder/results}
+
+\bibliographystyle{IEEEtran}
+\bibliography{IEEE_myCitation}
+
+\end{document}
