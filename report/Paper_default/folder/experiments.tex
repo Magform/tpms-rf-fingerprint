@@ -1,8 +1,51 @@
 \section{Experiments}
 \label{sec:experiments}
-% Methodology used to get the results. Report the code here or link a page
-% (GitHub/Colab/Jupyter notebook/...) and make sure the professor can access it.
 
-\placeholder{Methodology}
+The code and the data are available at \url{https://github.com/Magform/tpms-rf-fingerprint}.
 
-The code is available at \url{https://github.com/Magform/tpms-rf-fingerprint}.
+\subsection{Data collection and ground truth}
+Between 14 and 18 November 2026 the box recorded 151 decoded frames and stored 147 bursts. A burst receives a label only if three conditions hold. Its decode passed the CRC or checksum of the protocol, its pressure and temperature are physically plausible, and decoding the stored I/Q again gives the same ID as the live decode. This leaves 125 labeled bursts from 58 sensors of 8 decoder families (Table~\ref{tab:dataset}). Of these sensors, 28 were heard at least twice (95 bursts), and four were heard in two different sessions. These four sensors form our test across days.
+
+\begin{table}[h]
+\caption{Labeled data per \texttt{rtl\_433} decoder family (the name refers to the protocol, not necessarily to the car brand). The CFO std is the median over the sensors heard at least twice, whose number is given in brackets.}
+\label{tab:dataset}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcrrrr@{}}
+\toprule
+Decoder family & Mod. & Sensors & Bursts & Burst [ms] & CFO std [Hz] \\
+\midrule
+Ford             & FSK & 22 & 44 & 8.4  & 18 (10) \\
+Abarth-124Spider & FSK & 10 & 15 & 10.0 & 21 (4)  \\
+Renault          & FSK & 10 & 13 & 9.7  & 17 (3)  \\
+Hyundai-VDO      & FSK & 3  & 7  & 10.3 & 14 (3)  \\
+Renault-0435R    & FSK & 2  & 12 & 9.9  & 86 (2)  \\
+Citroen          & FSK & 1  & 1  & 10.3 & n/a     \\
+Schrader         & ASK & 5  & 17 & 0.49 & 64 (3)  \\
+Schrader-EG53MA4 & ASK & 5  & 16 & 0.24 & 513 (3) \\
+\midrule
+Total            &     & 58 & 125 &     &         \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Feature extraction}
+We isolated the burst inside the 32~ms window by thresholding the smoothed envelope at 25\% of the way from the noise floor to the peak, and then measures the following features.
+\begin{itemize}
+\item \emph{CFO}, from the Welch spectrum of the whole burst. For FSK it is the midpoint between the power weighted centroids of the two tones. Unlike the median instantaneous frequency, this midpoint does not depend on the balance of 0s and 1s in the payload. For ASK it is the interpolated spectral peak. Averaging over the burst made the estimate about 100 times more repeatable than the instantaneous frequency of single samples (about 10~Hz instead of 1.3~kHz on our first repeated bursts). The receiver correction of Sec.~\ref{sec:setup} is then applied.
+\item \emph{FSK deviation}, half the distance between the two tones (0 for ASK).
+\item \emph{Transient and spectral shape}, i.e.\ the rise time of the envelope at turn on (from 10\% to 90\%), the frequency settling over the first 15~$\mu$s, the 98\% occupied bandwidth (OBW), the symbol rate and the width asymmetry of the two tones.
+\end{itemize}
+Burst duration, envelope variation and SNR are computed but never used for identification. They depend on the message type and on the channel, so a model that used them would learn the protocol and the position of the receiver instead of the transmitter.
+
+\subsection{Models and evaluation}
+\label{sec:models}
+Each feature is ranked by the ratio between the spread of the sensor means and the average spread within a sensor. A useful feature must also be weakly correlated with the CFO, so that it adds a new dimension. The threat model leads to two tasks.
+
+\emph{Verification.} Every pair of labeled bursts is scored by the Euclidean distance between their standardized feature vectors. Sweeping a threshold gives the ROC curve and the equal error rate (EER), computed separately for pairs from the same session and for pairs from different sessions.
+
+\emph{Identification.} A burst is assigned to the closest enrolled sensor. Our final model is a \emph{standardized nearest centroid}. Each sensor is represented by the mean of its training bursts, the features are standardized with training statistics only, and the closest centroid wins. We compare it with 1-NN and with a random forest on all five hardware features. A preliminary benchmark in scikit-learn also tried k-NN, LDA, naive Bayes, logistic regression, SVM, extra trees and gradient boosting on five feature sets. We use two protocols. \emph{Leave one burst out} (LOBO) scores the 95 bursts of sensors heard more than once, and keeps the sensors heard once as distractors. \emph{Leave one session out} (LOSO) trains only on the other sessions and scores the 28 bursts of sensors seen in another session, which amounts to recognition on a different day. In the \emph{gated} variant only sensors of the same decoder family compete, because the frame format remains visible after the ID is randomized.
+
+\emph{Open set identification}~\cite{scheirer}. The two protocols above score only bursts of enrolled sensors, so the classifier always answers with some known sensor, while an attacker next to a road mostly hears unknown cars. We therefore add a rejection threshold $\tau$. A burst whose nearest centroid is farther than $\tau$ is declared a new sensor. Across days, the bursts of sensors not seen in the other sessions are the unknown ones (28 known and 97 unknown bursts). Within a session, known bursts are scored with LOBO, and every burst is also scored as unknown after removing all the bursts of its sensor (95 known and 125 unknown). Sweeping $\tau$ gives the open set EER, where the fraction of known bursts that are rejected or misidentified equals the fraction of unknown bursts that are accepted, and the true positive identification rate (TPIR) when at most 5\% of the unknown bursts are accepted. Besides the nearest centroid, we tried seven open set alternatives, all fitted only on the training split. Two of them scale the distances by the pooled noise within the sensors of each modulation (Mahalanobis distance), with and without a noise model that depends on the SNR. Two compare the likelihood of a sensor with the density of the enrolled population, as in speaker verification~\cite{reynolds}, again with and without the SNR. Two use the nearest neighbor distance ratio (OSNN)~\cite{osnn}, on standardized and on Mahalanobis distances. The last one is a simplified extreme value machine~\cite{evm}. The SNR is used only to estimate how reliable a burst is, never as an identity feature.
+
+\emph{Scaling.} With 58 sensors we cannot measure collisions at the scale of a city, so we simulates them with the measured statistics. Sensor CFOs are drawn from $\mathcal{N}(0, 7.3~\text{kHz})$, slightly narrower than the 8.5~kHz we now measure, which makes collisions more likely. The noise of a new measurement, $\sigma_w$, ranges from 15~Hz (clean FSK) to 500~Hz (ASK or low SNR). A single wheel is misidentified if another enrolled sensor is closer to it than its own enrollment. A car is the set of its four CFOs, matched over the 24 permutations of the wheels, and it is misidentified if the set of another car is closer. Grouping the four bursts of a car does not require the ID, because the wheels of a passing car are heard within the same few seconds, which is also how~\cite{refpaper} groups the IDs of a car. For the open set we repeat the simulation with unknown cars, which are drawn from the same distribution and must be rejected by a threshold on the distance of their best match.

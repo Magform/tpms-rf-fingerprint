@@ -14,6 +14,7 @@ Hardware: USRP B200 + Raspberry Pi 5 (headless capture), rtl_433 for decoding, r
 | `analysis_explore.py` | ranks candidate features (between/within-sensor ratio) |
 | `analysis_collision.py` | Monte-Carlo mis-ID rate vs population size, single wheel vs 4-wheel car |
 | `analysis_classify.py` | random forest + importances (A), verification EER (B), recommended **nearest-centroid** classifier (C) |
+| `analysis_openset.py` | open set evaluation (known sensor or new car?): nearest centroid with rejection threshold against seven open set alternatives, and the open set simulation for a single wheel and for the whole car |
 | `car_rf.py` | rtl_433 + B200 capture pipeline |
 | `lte_cal.py` | receiver ppm calibration from LTE cells |
 | `pi/` | headless Pi deployment (systemd service, setup, low-power mode, phone status page) |
@@ -28,6 +29,7 @@ python3 run_analysis.py
 python3 analysis_explore.py
 python3 analysis_collision.py
 python3 analysis_classify.py
+python3 analysis_openset.py
 ```
 
 ## Key results (current data)
@@ -39,3 +41,4 @@ python3 analysis_classify.py
   boosting. Adding more features or using more flexible models made the
   across-day results worse.
 - Whole-car (4-wheel) matching stays reliable at scale where single-wheel CFO collides.
+- Open set (known sensor or new car?) is the weak spot. From a single burst the open set EER is **28 to 31 % within a session and 29 to 43 % across days**, and none of seven open set alternatives is consistently better. In simulation, deciding per car (4 wheels) brings it to about 2 % among 50 cars.

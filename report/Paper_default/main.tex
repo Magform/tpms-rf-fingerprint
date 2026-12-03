@@ -10,6 +10,8 @@
 \usepackage{xcolor}
 \usepackage{booktabs}
 \usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
 
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
@@ -18,31 +20,35 @@
 
 \begin{document}
 
-% Fill in the reference paper title here
-\newcommand{\refpapertitle}{\placeholder{Title of the reference paper}}
+% Title of the reference paper
+\newcommand{\refpapertitle}{Can't Hide Your Stride: Inferring Car Movement Patterns from Passive TPMS Measurements}
 
 \title{Report for the Course on\\Cyber-Physical Systems and IoT Security\\[0.6ex]
-{\large Reference paper: \refpapertitle~\cite{refpaper}}}
+{\large Reference paper: \refpapertitle~\cite{refpaper}\par}\vspace{0.6ex}
+{\large Project: Does a Randomized ID Protect TPMS Privacy? An RF Fingerprinting Test\par}}
 
 % Add one \and + author block here for each other person involved
 \author{
 \IEEEauthorblockN{Nicolas Ferraresso}
 \IEEEauthorblockA{
 nicolas.ferraresso@studenti.unipd.it\\
-Department of Matematics, \\
-University of Padova, Padova, Italy}}
+Department of Mathematics, \\
+University of Padova, Padova, Italy}
+\and
 \IEEEauthorblockN{Dante Geretto}
 \IEEEauthorblockA{
 dante.geretto@studenti.unipd.it\\
-Department of Matematics, \\
+Department of Mathematics, \\
 University of Padova, Padova, Italy}}
 
 \maketitle
 
+\input{folder/abstract}
 \input{folder/objectives}
 \input{folder/setup}
 \input{folder/experiments}
 \input{folder/results}
+\input{folder/conclusion}
 
 \bibliographystyle{IEEEtran}
 \bibliography{IEEE_myCitation}

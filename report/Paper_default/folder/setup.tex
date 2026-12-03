@@ -1,7 +1,31 @@
 \section{System Setup}
 \label{sec:setup}
-% Describe the simulation tools/hardware/devices used as a testbed for the
-% experiments. Describe anything custom-made. For well-known tools (e.g.
-% Matlab), do not describe the tool: explain how it was used.
 
-\placeholder{Testbed, custom-made parts, and how the tools were used}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\scriptsize\sffamily, >=stealth,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt,
+              minimum height=9mm}]
+  \node[box] (tpms) {TPMS sensor\\433.92\,MHz\\FSK / ASK};
+  \node[box, right=5mm of tpms] (b200) {USRP B200\\TCXO $\pm$2\,ppm};
+  \node[box, right=5mm of b200, text width=2.75cm] (pi)
+       {\textbf{Raspberry Pi 5}\\rtl\_433: decode +\\raw I/Q of each burst\\
+        lte\_cal: ppm every 15\,min};
+  \node[box, below=4mm of tpms] (lte) {LTE eNodeB\\$\pm$0.05\,ppm};
+  \node[box, below=4mm of pi, text width=2.75cm] (off)
+       {\textbf{Offline}\\label check, CFO +\\deviation, classifier};
+  \draw[->] (tpms) -- (b200);
+  \draw[->] (b200) -- (pi);
+  \draw[->, dashed] (lte) -| node[pos=0.25, below] {calibration} (b200);
+  \draw[->] (pi) -- node[right] {sessions} (off);
+\end{tikzpicture}
+\caption{Testbed. The capture box is headless and runs on battery, while the analysis runs offline on the stored sessions.}
+\label{fig:setup}
+\end{figure}
+
+Fig.~\ref{fig:setup} summarizes the testbed. We wrote all of its software, which is publicly available (Sec.~\ref{sec:experiments}).
+
+\textbf{Receiver.} The receiver is an Ettus USRP~B200 with a single antenna on its RX2 port, controlled by a headless Raspberry~Pi~5. The local oscillator and the sample clock of the B200 share one reference, so a single ppm correction applies to every measured frequency. \texttt{rtl\_433}~25.12~\cite{rtl433}, accessed through SoapySDR/UHD, listens at 433.92~MHz with a sample rate of 2.048~MS/s and a gain of 40~dB. It runs all its TPMS decoders, and for every decoded frame it stores the JSON decode and a raw I/Q window of 32~ms (complex samples, 16 bits) that contains the burst.
+
+
+\textbf{Calibration from LTE.} The carrier frequency offset (CFO) we want to measure is the error of the sensor, but the receiver adds its own error. Our B200 measured between $+1.93$ and $+2.05$~ppm, i.e.\ between 837 and 889~Hz at 433.92~MHz, depending on its temperature. This is much larger than the few tens of hertz that separate repeated bursts of a sensor (Sec.~\ref{sec:results}), and every receiver has a different error. Since we had no clock disciplined by GPS, we used LTE base stations as a free reference, because their carriers must be accurate to $\pm0.05$~ppm~\cite{ts36104}. Our calibration script scans the EU LTE bands 1, 3, 7, 8 and 20, confirms each carrier through its primary synchronization signal, and measures the residual offset by correlating each OFDM cyclic prefix with the end of its symbol. This measurement is ambiguous modulo 5~kHz, because of the 15~kHz subcarrier grid and the 100~kHz channel raster. An alias, however, is a fixed number of hertz, while the receiver error is a fixed number of ppm, so carriers in different bands agree on only one ppm value. The service calibrates at the start of a session, every 15 minutes and at shutdown. Each burst is then corrected with the ppm value $\epsilon$ interpolated at its timestamp, $f_\text{true} = (f_c + \hat f)\,(1+\epsilon)$, where $f_c$ is the tuned frequency and $\hat f$ the measured baseband offset. Over 310 calibrations the median uncertainty was 0.010~ppm, about 4.5~Hz.
