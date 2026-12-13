@@ -133,8 +133,8 @@ def run(cmd, out_txt=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--data", default=os.path.join(REPO, "results", "tpms_data"))
-    ap.add_argument("--out", default=os.path.join(REPO, "results", "analysis"))
+    ap.add_argument("--data", default=os.path.relpath(os.path.join(REPO, "results", "tpms_data")))
+    ap.add_argument("--out", default=os.path.relpath(os.path.join(REPO, "results", "analysis")))
     ap.add_argument("--mine", default="",
                     help="sensor IDs you know (e.g. a friend's car), comma-separated")
     a = ap.parse_args()
