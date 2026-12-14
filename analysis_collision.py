@@ -14,11 +14,15 @@ Model (driven by the carrier-offset statistics measured so far):
       So across-day DRIFT is tiny; the spread is dominated by CFO measurement
       precision, which collapses at low SNR and for ASK. Both regimes shown.
 
-Two questions:
-  (A) single wheel: enrol N sensors by CFO, come back later, identify each.
-      P(mis-ID) = chance the nearest other sensor is closer than the true one.
-  (B) whole car: a car is its 4 wheels' CFOs together. A car is mis-identified
-      only if its 4-wheel pattern is closer to some OTHER car.
+One Monte-Carlo (simulate) answers both the closed and the open set, with the
+same draws, the same distance and the same population (N enrolled cars of 4
+wheels), for sigma_within = 15 Hz and 500 Hz:
+  single wheel: one wheel of the query against all 4N enrolled wheels.
+  whole car:    the 4 wheels of the query against each enrolled car, best of
+                the 24 wheel assignments (Euclidean distance).
+  closed set:   P(mis-ID), the nearest match is not the right car.
+  open set:     EER of a threshold on the best-match distance, a new car must
+                be rejected (analysis_openset.py reuses this simulation).
 
 Also plotted: the effect of adding ONE independent axis (e.g. symbol-rate
 error, which measured corr ~ 0 with CFO) with a given separation ratio.
@@ -36,48 +40,106 @@ import os
 import numpy as np
 
 SIGMA_BETWEEN = 7300.0          # measured: std of per-sensor mean CFO (Hz)
-CONF = 2.576                    # decision radius = CONF * sigma_within (99% TPR, 1-D)
 RNG = np.random.default_rng(0)
-
-
-def id_error_single(n, sigma_w, trials=4000, sigma_b=SIGMA_BETWEEN):
-    """P(nearest enrolled sensor to a re-measurement is NOT the true one)."""
-    errs = 0
-    tau = CONF * sigma_w
-    for _ in range(trials):
-        truth = RNG.normal(0, sigma_b, n)
-        q = truth[0] + RNG.normal(0, sigma_w)      # re-measure sensor 0
-        d = np.abs(truth - q)
-        if d.argmin() != 0 or d.min() > tau:
-            errs += 1
-    return errs / trials
 
 
 import itertools
 
 _PERMS = np.array(list(itertools.permutations(range(4))))   # 24 x 4
 
+# shared by the closed set and the open set simulation (and the report figures)
+SIM_CARS = (12, 30, 50, 100, 200, 300, 1000, 3000, 10000)
+SIM_SIGMAS = (15, 500)    # measured re-measurement noise: clean FSK / ASK or low SNR
+SIM_METRICS = ("closed_single", "closed_car", "open_single", "open_car")
 
-def id_error_car(n_cars, sigma_w, wheels=4, trials=3000, sigma_b=SIGMA_BETWEEN):
-    """P(a car's 4-wheel CFO pattern is closer to another car than to itself).
 
-    The whole car is one fingerprint: the SET of its 4 wheel CFOs. A query
-    car (4 re-measured wheels) is matched to the enrolled car of smallest
-    set distance (best wheel-to-wheel assignment, min over the 24 orderings).
-    Mis-ID if that is not the true car. This uses all 4 wheels jointly, which
-    is the point of a car-level fingerprint."""
-    errs = 0
-    for _ in range(trials):
-        cars = RNG.normal(0, sigma_b, (n_cars, wheels))
-        q = cars[0] + RNG.normal(0, sigma_w, wheels)
-        # cost[c, i, j] = |q_i - wheel_j of car c|
-        cost = np.abs(q[None, :, None] - cars[:, None, :])        # (N,4,4)
-        # best assignment per car = min over 24 permutations
-        perm_cost = cost[:, np.arange(4)[None, :], _PERMS].sum(2)  # (N,24)
-        set_dist = perm_cost.min(1)                               # (N,)
-        if set_dist.argmin() != 0:
-            errs += 1
-    return errs / trials
+def eer_dist(kn_d, kn_ok, st_d):
+    """Open set EER from best-match distances: a known query counts as
+    accepted only if it is under the threshold AND matched to the right car,
+    an unknown query counts as accepted if it is under the threshold."""
+    th = np.unique(np.r_[kn_d, st_d, np.inf])
+    tpir = np.array([np.mean((kn_d <= t) & kn_ok) for t in th])
+    fpir = np.array([np.mean(st_d <= t) for t in th])
+    e = np.argmin(np.abs((1 - tpir) - fpir))
+    return ((1 - tpir[e]) + fpir[e]) / 2
+
+
+def _match(q, fleet):
+    """Single wheel: nearest of the 4N enrolled wheels to q[0].
+    Whole car: Euclidean distance between the 4 wheels of q and each enrolled
+    car under the best of the 24 wheel assignments.
+    Returns (wheel distance, wheel car index, car distance, car index)."""
+    d = np.abs(fleet.ravel() - q[0])
+    j = d.argmin()
+    cost = (q[None, :, None] - fleet[:, None, :]) ** 2            # (N,4,4)
+    dc = cost[:, np.arange(4)[None, :], _PERMS].sum(2).min(1)      # (N,)
+    c = dc.argmin()
+    return d[j], j // 4, np.sqrt(dc[c]), c
+
+
+def simulate(cars=SIM_CARS, sigmas=SIM_SIGMAS, trials=4000, seed=1,
+             sigma_b=SIGMA_BETWEEN):
+    """CFO only Monte Carlo, the same draws for the closed and the open set.
+
+    Each trial enrolls N cars of 4 wheels with CFO ~ N(0, sigma_b). The known
+    query is car 0 measured again with noise sigma_w on every wheel, the
+    unknown query is a new car measured with the same noise.
+      closed set: misidentification rate of the known query
+      open set:   EER of a threshold on the best-match distance (known
+                  queries must also be matched to the right car)
+    Single wheel uses the first wheel of the query against all 4N enrolled
+    wheels, whole car uses all 4 wheels against each enrolled car.
+    Returns {(n_cars, sigma_w): {metric: value}} with SIM_METRICS as keys."""
+    rng = np.random.default_rng(seed)
+    out = {}
+    for n in cars:
+        for sw in sigmas:
+            kd1, ko1, sd1, kd4, ko4, sd4 = ([] for _ in range(6))
+            for _ in range(trials):
+                fleet = rng.normal(0, sigma_b, (n, 4))
+                q_known = fleet[0] + rng.normal(0, sw, 4)
+                q_new = rng.normal(0, sigma_b, 4) + rng.normal(0, sw, 4)
+                d1, c1, d4, c4 = _match(q_known, fleet)
+                kd1.append(d1); ko1.append(c1 == 0)
+                kd4.append(d4); ko4.append(c4 == 0)
+                d1, _, d4, _ = _match(q_new, fleet)
+                sd1.append(d1); sd4.append(d4)
+            a = np.array
+            out[(n, sw)] = {
+                "closed_single": 1 - np.mean(ko1),
+                "closed_car": 1 - np.mean(ko4),
+                "open_single": eer_dist(a(kd1), a(ko1), a(sd1)),
+                "open_car": eer_dist(a(kd4), a(ko4), a(sd4)),
+            }
+    return out
+
+
+def print_simulation(sim):
+    sigmas = sorted({s for _, s in sim})
+    head = "".join(f"  {m:>13s}" for m in SIM_METRICS)
+    for s in sigmas:
+        print(f"\nsimulation, CFO only, sigma_w = {s} Hz (rates in %)")
+        print(f"  {'cars':>6s}" + head)
+        for n in sorted({n for n, _ in sim}):
+            print(f"  {n:6d}" + "".join(f"  {sim[(n, s)][m]*100:13.2f}"
+                                        for m in SIM_METRICS))
+
+
+def plot_simulation(ax, sim, kind, colors=("#666666", "#00b894")):
+    """kind = "closed" or "open": single wheel and whole car, one line per
+    simulated sigma_w (solid for the smallest, dashed for the others)."""
+    cars = np.array(sorted({n for n, _ in sim}))
+    sigmas = sorted({s for _, s in sim})
+    for (key, lab, mk), col in zip(((f"{kind}_single", "single wheel", "o"),
+                                    (f"{kind}_car", "whole car", "^")), colors):
+        for i, s in enumerate(sigmas):
+            ax.plot(cars, [sim[(n, s)][key] * 100 for n in cars],
+                    marker=mk, ls="-" if i == 0 else "--", color=col, ms=4,
+                    markeredgecolor="white", markeredgewidth=0.4,
+                    label=f"{lab}, $\\sigma_w$={s} Hz")
+    ax.set(xscale="log", xlabel="enrolled cars", ylim=(-2, 102),
+           ylabel="misidentification [%]" if kind == "closed"
+           else "open set EER [%]")
 
 
 def id_error_two_axis(n, sigma_w, ratio2, trials=4000, sigma_b=SIGMA_BETWEEN):
@@ -103,64 +165,38 @@ def main():
         "results", "analysis", "collision.png"))
     a = ap.parse_args()
 
-    Ns = np.array([10, 30, 100, 300, 1000, 3000, 10000])
-    # Hz, from measured two-day repeats (see module docstring):
-    sigmas = [15, 100, 300, 500]
-    labels = {15: "15 Hz - clean FSK, measured across-day (Ford:S010)",
-              100: "100 Hz", 300: "300 Hz - lower-SNR FSK (measured)",
-              500: "500 Hz - ASK/low-SNR (measured)"}
-    HARD = 500                                      # worst measured regime
-    CLEAN = 15                                      # best measured regime
+    sim = simulate()
+    print_simulation(sim)
 
-    print("Single-wheel CFO: P(mis-identify) vs population")
-    print(f"{'N':>7s}" + "".join(f"  sw={s}Hz" for s in sigmas))
-    single = {}
-    for s in sigmas:
-        single[s] = [id_error_single(n, s) for n in Ns]
-    for i, n in enumerate(Ns):
-        print(f"{n:>7d}" + "".join(f"  {single[s][i]*100:6.1f}%" for s in sigmas))
-
-    print(f"\nWhole-car (4 wheels), sigma_within = {HARD} Hz "
-          "(measured ASK/low-SNR, the hard case):")
-    print(f"{'cars':>7s}  single-wheel  4-wheel-car")
-    car = [id_error_car(n, HARD) for n in Ns]
-    singles_hard = single[HARD]
-    for i, n in enumerate(Ns):
-        print(f"{n:>7d}  {singles_hard[i]*100:10.1f}%  {car[i]*100:9.2f}%")
-
-    print(f"\nAdding one independent axis (single wheel, sigma_within={HARD} Hz):")
+    Ns = np.array(SIM_CARS)
+    HARD = max(SIM_SIGMAS)
+    print(f"\nAdding one independent axis (single sensor among N, sigma_within={HARD} Hz):")
+    extra = {}
     for r in (0, 10, 50):
-        row = [id_error_two_axis(n, HARD, r) for n in Ns]
+        extra[r] = [id_error_two_axis(n, HARD, r) for n in Ns]
         tag = "CFO only" if r == 0 else f"+axis ratio {r}"
-        print(f"  {tag:16s} " + " ".join(f"{v*100:5.1f}%" for v in row))
+        print(f"  {tag:16s} " + " ".join(f"{v*100:5.1f}%" for v in extra[r]))
 
     # ---- plot
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5.5))
-    for s in sigmas:
-        a1.plot(Ns, np.array(single[s]) * 100, "o-", label=labels[s])
-    a1.set(xscale="log", xlabel="number of sensors", ylabel="mis-ID rate [%]",
-           title="single-wheel CFO: identification vs population")
-    a1.grid(alpha=0.3, which="both")
-    a1.legend(fontsize=7.5, title="re-measurement spread (measured)")
-
-    a2.plot(Ns, np.array(singles_hard) * 100, "o-", color="C3",
-            label="single wheel, CFO only")
-    a2.plot(Ns, np.array(car) * 100, "s-", color="C0",
-            label="whole car (4 wheels, set match)")
-    for r, c in ((10, "C2"), (50, "C1")):
-        a2.plot(Ns, np.array([id_error_two_axis(n, HARD, r) for n in Ns]) * 100,
-                "^--", color=c, label=f"single + indep. axis (ratio {r})")
-    a2.set(xscale="log", xlabel="number of sensors / cars",
-           ylabel="mis-ID rate [%]",
-           title=f"whole-car & extra axis (hard case, within {HARD} Hz)")
-    a2.grid(alpha=0.3, which="both")
-    a2.legend(fontsize=8)
+    fig, (a1, a2, a3) = plt.subplots(1, 3, figsize=(17, 5.5))
+    plot_simulation(a1, sim, "closed")
+    a1.set_title("closed set: single wheel vs whole car")
+    plot_simulation(a2, sim, "open")
+    a2.set_title("open set: single wheel vs whole car")
+    for r, c in ((0, "C3"), (10, "C2"), (50, "C1")):
+        a3.plot(Ns, np.array(extra[r]) * 100, "^--", color=c,
+                label="CFO only" if r == 0 else f"CFO + indep. axis (ratio {r})")
+    a3.set(xscale="log", xlabel="number of sensors", ylabel="misidentification [%]",
+           title=f"single sensor, extra axis (within {HARD} Hz)")
+    for ax in (a1, a2, a3):
+        ax.grid(alpha=0.3, which="both")
+        ax.legend(fontsize=8)
     fig.suptitle("Collision scaling - CFO stats measured on captured sensors "
-                 f"(between {SIGMA_BETWEEN:.0f} Hz, within 15 Hz clean FSK to "
-                 f"{HARD} Hz ASK/low-SNR, across-day)", fontsize=10)
+                 f"(between {SIGMA_BETWEEN:.0f} Hz, within "
+                 + " / ".join(f"{s} Hz" for s in SIM_SIGMAS) + ")", fontsize=10)
     fig.tight_layout()
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     fig.savefig(a.out, dpi=120)

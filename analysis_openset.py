@@ -30,13 +30,13 @@ style, with/without SNR), nearest-neighbour distance ratio (OSNN) on
 standardised and on Mahalanobis distances, and a simplified extreme value
 machine. SNR only sets how reliable a burst is - never an identity feature.
 
-Finally a Monte-Carlo with the measured CFO statistics compares single-wheel
-and whole-car (4 wheels) decisions in the open set.
+Finally the Monte-Carlo of analysis_collision.py (the same draws as the
+closed set) compares single-wheel and whole-car (4 wheels) decisions in the
+open set.
 
   python3 analysis_openset.py
 Reads results/analysis/all/features.csv ; writes results/analysis/openset.png
 """
-import itertools
 import os
 import sys
 import warnings
@@ -273,48 +273,8 @@ def per_sensor(raw):
 
 
 # ----------------------------------------------------------- simulation
-_PERMS = np.array(list(itertools.permutations(range(4))))
-
-
-def _eer_dist(kn_d, kn_ok, st_d):
-    th = np.unique(np.r_[kn_d, st_d, np.inf])
-    tpir = np.array([np.mean((kn_d <= t) & kn_ok) for t in th])
-    fpir = np.array([np.mean(st_d <= t) for t in th])
-    e = np.argmin(np.abs((1 - tpir) - fpir))
-    return ((1 - tpir[e]) + fpir[e]) / 2
-
-
-def simulate(cars=(12, 50, 200, 1000), sigmas=(15, 100, 300, 500),
-             trials=1500, seed=1, sigma_b=SIGMA_BETWEEN):
-    """Open-set Monte-Carlo, CFO only. A known query is enrolled car 0
-    re-measured with noise sigma_w; a stranger is a fresh car. Single wheel:
-    nearest of the 4N enrolled wheels; whole car: best of the 24 wheel
-    assignments. Returns {(n_cars, sigma_w): (single-wheel EER, car EER)}."""
-    rng = np.random.default_rng(seed)
-    out = {}
-    for n in cars:
-        for sw in sigmas:
-            kd1, ko1, sd1, kd4, ko4, sd4 = [], [], [], [], [], []
-            for _ in range(trials):
-                fleet = rng.normal(0, sigma_b, (n, 4))
-                wheels = fleet.ravel()
-                q_known = fleet[0] + rng.normal(0, sw, 4)
-                q_new = rng.normal(0, sigma_b, 4) + rng.normal(0, sw, 4)
-                for q, known in ((q_known, True), (q_new, False)):
-                    d = np.abs(wheels - q[0])
-                    j = d.argmin()
-                    cost = (q[None, :, None] - fleet[:, None, :]) ** 2
-                    dc = cost[:, np.arange(4)[None, :], _PERMS].sum(2).min(1)
-                    c = dc.argmin()
-                    if known:
-                        kd1.append(d[j]); ko1.append(j // 4 == 0)
-                        kd4.append(np.sqrt(dc[c])); ko4.append(c == 0)
-                    else:
-                        sd1.append(d[j]); sd4.append(np.sqrt(dc[c]))
-            a = np.array
-            out[(n, sw)] = (_eer_dist(a(kd1), a(ko1), a(sd1)),
-                            _eer_dist(a(kd4), a(ko4), a(sd4)))
-    return out
+# the Monte Carlo is shared with the closed set, see analysis_collision.py
+from analysis_collision import simulate, print_simulation, plot_simulation  # noqa: E402,F401
 
 
 # ----------------------------------------------------------- report + plot
@@ -336,15 +296,6 @@ def print_per_sensor(rows):
               f"strangers closer {frac*100:3.0f}%")
 
 
-def print_simulation(sim):
-    sigmas = sorted({s for _, s in sim})
-    print("\nopen-set EER, single wheel / whole car (simulation, CFO only):")
-    print(f"  {'cars':>5s}" + "".join(f"  sigma_w={s:<4d}Hz   " for s in sigmas))
-    for n in sorted({n for n, _ in sim}):
-        print(f"  {n:5d}" + "".join(f"  {sim[(n, s)][0]*100:5.1f}% / {sim[(n, s)][1]*100:4.1f}% "
-                                    for s in sigmas))
-
-
 COLORS = {"same day": "#257de0", "across days": "#f47230",
           "single": "#666666", "car": "#00b894"}
 
@@ -362,24 +313,6 @@ def plot_measured(ax, res):
     ax.legend(loc="lower right", title="open set EER", handlelength=1.6)
 
 
-def plot_simulation(ax, sim, sigma=300, band=(100, 500)):
-    """Open-set EER vs enrolled cars: single wheel vs whole car; line at
-    sigma, shaded band between the two band sigmas."""
-    cars = np.array(sorted({n for n, _ in sim}))
-    for idx, key, lab, mk in ((0, "single", "single wheel", "o"),
-                              (1, "car", "whole car (4 wheels)", "^")):
-        mid = [sim[(n, sigma)][idx] * 100 for n in cars]
-        lo = [sim[(n, band[0])][idx] * 100 for n in cars]
-        hi = [sim[(n, band[1])][idx] * 100 for n in cars]
-        ax.fill_between(cars, lo, hi, color=COLORS[key], alpha=0.15, lw=0)
-        ax.plot(cars, mid, marker=mk, color=COLORS[key], ms=4,
-                markeredgecolor="white", markeredgewidth=0.4,
-                label=f"{lab}, $\\sigma_w$={sigma} Hz")
-    ax.set(xscale="log", xlabel="enrolled cars", ylabel="open set EER [%]",
-           ylim=(0, 100))
-    ax.legend(loc="center right")
-
-
 def main():
     res, raw = evaluate()
     print_results(res)
@@ -394,8 +327,9 @@ def main():
     plot_measured(a1, res)
     a1.set_title("measured: nearest centroid + rejection threshold")
     a1.grid(alpha=0.3)
-    plot_simulation(a2, sim)
-    a2.set_title("simulated: single wheel vs whole car (band: 100-500 Hz)")
+    plot_simulation(a2, sim, "open", colors=(COLORS["single"], COLORS["car"]))
+    a2.set_title("simulated: single wheel vs whole car")
+    a2.legend(loc="center right")
     a2.grid(alpha=0.3, which="both")
     fig.tight_layout()
     out = os.path.join(REPO, "results", "analysis", "openset.png")

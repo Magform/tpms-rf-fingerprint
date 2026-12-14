@@ -19,8 +19,9 @@ python3 analysis_explore.py
 python3 analysis_collision.py
 python3 analysis_classify.py
 python3 analysis_openset.py
-python3 report/Paper_default/figures/make_figures.py
-cd report/Paper_default && latexmk -pdf main.tex
+jupyter nbconvert --to notebook --execute --inplace results/analysis/TPMS_analysis.ipynb
+python3 report/figures/make_figures.py
+cd report && latexmk -pdf main.tex
 ```
 
 Run the commands from the repository root. The committed outputs in `results/analysis/` are the ones used in the report. On our latest check (Python 3.14, numpy 2.5.4, scipy 1.18.1, pandas 2.3.3, matplotlib 3.11.2, rtl_433 25.12) rerunning `run_analysis.py` moved some CFO estimates by a few Hz. The verification EER and the nearest centroid accuracies stayed the same, but secondary numbers such as the random forest accuracy and some open set EERs moved by one or two points.
@@ -31,4 +32,4 @@ Run the commands from the repository root. The committed outputs in `results/ana
 - Verification EER (CFO and deviation): **4.3 % same session, 4.4 % across days**.
 - Best classifier: standardized **nearest centroid on CFO and deviation**. It beat 1-NN, LDA, SVM, logistic regression, random forest, extra trees and gradient boosting. Adding more features or using more flexible models made the results across days worse.
 - Whole car (4-wheel) matching stays reliable at scale where single wheel CFO collides.
-- Open set (known sensor or new car?) is the weak spot. From a single burst the open set EER is **28 to 31 % within a session and 29 to 43 % across days**, and none of seven open set alternatives is consistently better. In simulation, deciding per car (4 wheels) brings it to about 2 % among 50 cars.
+- Open set (known sensor or new car?) is the weak spot. From a single burst the open set EER is **28 to 31 % within a session and 29 to 43 % across days**, and none of seven open set alternatives is consistently better. In simulation, deciding per car (4 wheels) brings it to 5.8 % among 50 cars with the largest noise we measured (500 Hz), against 88 % for a single wheel.
