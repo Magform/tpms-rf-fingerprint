@@ -3,20 +3,19 @@
 11 labelled sensors: Abarth-124Spider:S020, Abarth-124Spider:S047, Abarth-124Spider:S048, Abarth-124Spider:S049, Ford:S041, Ford:S042, Renault:S046, Renault:S050, Schrader-EG53MA4:S037, Schrader:S044, Schrader:S045
 
 per-sensor summary (mean +/- std):
-  sensor                   n       cfo_hz     dev_hz   rise_us    obw_hz
-  Abarth-124Spider:S020    1     7151+/-0  40259+/-0     45.9    1514000
-  Abarth-124Spider:S047    1   -19320+/-0  36366+/-0     34.7    1268000
-  Abarth-124Spider:S048    2  -11580+/-13 37224+/-11      5.6     920000
-  Abarth-124Spider:S049    2    5614+/-18 40204+/-18      2.0    1185000
-  Ford:S041                1     -175+/-0  40511+/-0     10.3    1014000
-  Ford:S042                2     1430+/-7 40530+/-17      9.3     656000
-  Renault:S046             1     5458+/-0  38674+/-0     30.8    1420000
-  Renault:S050             1     4897+/-0  39149+/-0     14.2    1306000
-  Schrader-EG53MA4:S037    4  -3883+/-716      0+/-0     11.4     948200
-  Schrader:S044            4   18939+/-55      0+/-0      6.2     854414
-  Schrader:S045            1     2980+/-0      0+/-0     12.7    1899092
+  sensor                   n       cfo_hz      dev_hz       chip_hz  obw_khz
+  Abarth-124Spider:S020    1     7188+/-0   40285+/-0 19345.6+/-0.0    182.0
+  Abarth-124Spider:S047    1   -19254+/-0   38116+/-0 19260.5+/-0.0    254.0
+  Abarth-124Spider:S048    2   -11705+/-1   38821+/-5 19260.8+/-0.1    249.0
+  Abarth-124Spider:S049    2     5748+/-1   40281+/-7 19345.5+/-0.1    175.0
+  Ford:S041                1     -285+/-0   41057+/-0 19238.6+/-0.0    170.0
+  Ford:S042                2     1225+/-5  41098+/-42 19249.1+/-0.7    153.0
+  Renault:S046             1     5321+/-0   39241+/-0 19459.2+/-0.0    254.0
+  Renault:S050             1     5027+/-0   39735+/-0 19232.8+/-0.0    136.0
+  Schrader-EG53MA4:S037    4    -6867+/-2       0+/-0  8385.2+/-2.0    122.0
+  Schrader:S044            4    18674+/-5       0+/-0  8167.2+/-1.4    218.5
+  Schrader:S045            1     3543+/-0       0+/-0  8184.9+/-0.0    180.0
 
-separability (1-NN leave-one-out agreement): 100% of 14 bursts from sensors heard >= 2 times (6 single-burst sensors only act as distractors)
-unsupervised k=11 cluster purity vs true sensors: 95%
-VERDICT: sensors separate cleanly
+separability (1-NN leave-one-out agreement): 86% of 14 bursts from sensors heard >= 2 times (6 single-burst sensors only act as distractors)
+unsupervised k=11 cluster purity vs true sensors: 100%
 plot -> results/analysis/session_20261116_183644/rf_dna.png

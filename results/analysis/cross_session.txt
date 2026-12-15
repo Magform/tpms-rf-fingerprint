@@ -1,5 +1,7 @@
-Sensors heard in more than one session (needed to test whether a fingerprint is recognised later):
-  Ford:S001: session_20261114_171905(1), session_20261115_184455(4)
+Sensors with replay-verified bursts in more than one session (the across-day test):
   Ford:S010: session_20261114_171905(3), session_20261115_184455(3)
   Renault-0435R:S021: session_20261114_234718(5), session_20261117_181644(4)
   Schrader-EG53MA4:S037: session_20261115_184455(4), session_20261116_183644(4)
+
+Also in more than one session if live-only labels are accepted (sensitivity analysis):
+  Ford:S001: session_20261114_171905(1), session_20261115_184455(4)

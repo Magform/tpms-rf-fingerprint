@@ -1,0 +1,93 @@
+{
+ "frames": 151,
+ "passages_5s": {
+  "1": 40,
+  "2": 10,
+  "3": 4
+ },
+ "passages_15s": {
+  "1": 38,
+  "2": 11,
+  "3": 4
+ },
+ "passages_30s": {
+  "1": 38,
+  "2": 11,
+  "3": 4
+ },
+ "moving": {
+  "frames_with_flag": 64,
+  "moving": 26
+ },
+ "same_car": {
+  "pairs": 17,
+  "median_gap_car": 2044.1094281673431,
+  "median_gap_other": 3361.683629989624,
+  "p_value": 0.14015641028715697,
+  "closest": [
+   [
+    "Ford:S033",
+    "Ford:S034",
+    158.6,
+    0.1
+   ],
+   [
+    "Ford:S060",
+    "Ford:S061",
+    617.8,
+    3.2
+   ],
+   [
+    "Hyundai-VDO:S015",
+    "Hyundai-VDO:S016",
+    858.3,
+    2.3
+   ]
+  ]
+ },
+ "temperature": [
+  {
+   "sensor": "Ford:S001",
+   "n": 4,
+   "temps": [
+    14.0,
+    20.0
+   ],
+   "hz_per_degc": -132.61394968960008
+  },
+  {
+   "sensor": "Ford:S004",
+   "n": 2,
+   "temps": [
+    -56.0,
+    9.0
+   ],
+   "hz_per_degc": -0.12161304033718634
+  },
+  {
+   "sensor": "Ford:S010",
+   "n": 3,
+   "temps": [
+    -29.0,
+    -28.0,
+    -27.0
+   ],
+   "hz_per_degc": -13.848350405693031
+  },
+  {
+   "sensor": "Ford:S055",
+   "n": 2,
+   "temps": [
+    25.0,
+    27.0
+   ],
+   "hz_per_degc": -8.8817367255688
+  }
+ ],
+ "implausible_temperature_sensors": [
+  "Ford:S004",
+  "Ford:S005",
+  "Ford:S010",
+  "Ford:S041"
+ ]
+}

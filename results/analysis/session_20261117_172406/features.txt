@@ -1,14 +1,14 @@
 RX calibration: +1.995 ppm mean from 4 entries (spread 0.009 ppm, interpolated per burst)
-  seg_002/g001_433.92M_2048k.cs16  cfo=   +5911Hz dev=     0Hz rise=  2.0us snr=  21dB  Schrader:S062
-  seg_003/g001_433.92M_2048k.cs16  cfo=   +1341Hz dev= 40469Hz rise= 16.6us snr=  16dB  Ford:S063
-  seg_003/g002_433.92M_2048k.cs16  cfo=   +1387Hz dev= 40438Hz rise= 17.6us snr=  13dB  Ford:S063
-  seg_003/g003_433.92M_2048k.cs16  cfo=   +1343Hz dev= 40428Hz rise=  6.3us snr=  19dB  Ford:S063
-  seg_003/g004_433.92M_2048k.cs16  cfo=   -9774Hz dev= 36096Hz rise=  4.4us snr=  20dB  Abarth-124Spider:S064
-  seg_003/g005_433.92M_2048k.cs16  cfo=   +2441Hz dev= 39213Hz rise=  2.9us snr=  23dB  Renault:S065
-  seg_004/g001_433.92M_2048k.cs16  cfo=  -13635Hz dev= 37000Hz rise=  2.4us snr=  20dB  Abarth-124Spider:S066
-  seg_004/g002_433.92M_2048k.cs16  cfo=  -13629Hz dev= 37017Hz rise=  4.9us snr=  18dB  Abarth-124Spider:S066
-  seg_004/g003_433.92M_2048k.cs16  cfo=  -13653Hz dev= 37005Hz rise=  1.0us snr=  23dB  Abarth-124Spider:S066
-  seg_004/g004_433.92M_2048k.cs16  cfo=  -14868Hz dev= 34279Hz rise= 12.7us snr=  13dB  Abarth-124Spider:S067
-  seg_004/g005_433.92M_2048k.cs16  cfo=   -8860Hz dev= 36323Hz rise= 11.7us snr=  16dB  Abarth-124Spider:S068
+  seg_002/g001_433.92M_2048k.cs16    cfo=   +7387Hz dev=     0Hz chip=  8184.5Hz snr=  21dB ook-frame  Schrader:S062
+  seg_003/g001_433.92M_2048k.cs16    cfo=   +1492Hz dev= 41400Hz chip= 19293.1Hz snr=  16dB data-aided Ford:S063
+  seg_003/g002_433.92M_2048k.cs16    cfo=   +1473Hz dev= 41442Hz chip= 19297.8Hz snr=  13dB data-aided Ford:S063
+  seg_003/g003_433.92M_2048k.cs16    cfo=   +1483Hz dev= 41314Hz chip= 19297.8Hz snr=  19dB data-aided Ford:S063
+  seg_003/g004_433.92M_2048k.cs16    cfo=   -9480Hz dev= 37439Hz chip= 19260.8Hz snr=  20dB data-aided Abarth-124Spider:S064
+  seg_003/g005_433.92M_2048k.cs16    cfo=   +2323Hz dev= 39662Hz chip= 19172.6Hz snr=  23dB data-aided Renault:S065
+  seg_004/g001_433.92M_2048k.cs16    cfo=  -13461Hz dev= 39039Hz chip= 19260.7Hz snr=  20dB data-aided Abarth-124Spider:S066
+  seg_004/g002_433.92M_2048k.cs16    cfo=  -13467Hz dev= 38977Hz chip= 19260.6Hz snr=  18dB data-aided Abarth-124Spider:S066
+  seg_004/g003_433.92M_2048k.cs16    cfo=  -13466Hz dev= 38964Hz chip= 19260.6Hz snr=  23dB data-aided Abarth-124Spider:S066
+  seg_004/g004_433.92M_2048k.cs16    cfo=  -14796Hz dev= 36252Hz chip= 19260.7Hz snr=  13dB data-aided Abarth-124Spider:S067
+  seg_004/g005_433.92M_2048k.cs16    cfo=   -8560Hz dev= 38758Hz chip= 19261.0Hz snr=  16dB data-aided Abarth-124Spider:S068
 
 wrote 11 feature rows -> results/analysis/session_20261117_172406/features.csv

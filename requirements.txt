@@ -1,6 +1,7 @@
 # Python 3.14
-numpy
-scipy
-pandas
-matplotlib
-# optional: jupyter (notebook), uhd (system package, python3-uhd / libuhd) for capture tools
+numpy==2.5.5
+scipy==1.18.1
+pandas==2.3.3
+matplotlib==3.11.2
+# notebook: jupyter, nbconvert
+# system packages: rtl_433 25.12 (replay labels), uhd / python3-uhd (capture tools)

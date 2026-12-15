@@ -1,31 +1,31 @@
 #!/usr/bin/env python3
 """
-Receive-only TPMS pipeline for YOUR OWN car, built on rtl_433 + the B200.
+Receive-only TPMS capture with rtl_433 and a USRP B200 (laptop version; the
+Pi service in pi/ reuses its rtl_433 command line).
 
-Legal/ethical: this only RECEIVES what a vehicle already broadcasts. Use it on a
-car you own or are authorised to test. Using it to locate someone else's vehicle
-or a person is illegal surveillance - don't.
+It only receives what cars broadcast. TPMS IDs heard at known places and times
+can be personal data: use 'watch' only for cars you own or may test, and do
+not use this to locate other people's vehicles.
 
 Workflow
-  1) discover (day of access): drive the car while this runs; collect sensor IDs.
+  1) discover: drive the car while this runs and note its sensor IDs
        python car_rf.py scan              # EU 433.92 MHz by default
-  2) later, offline: re-decode anything saved as raw bursts.
+  2) later, offline: decode the saved raw bursts again
        python car_rf.py decode gXXX.cu8
-  3) once you know your IDs: alert when one of them is heard again (your car).
+  3) with known IDs: alert when one of them is heard again
        python car_rf.py watch --ids 1a2b3c4d,5e6f7080
 
 Subcommands
-  scan     live decode; saves each detected burst as raw I/Q (-S all) and logs JSON
-  record   dump a continuous raw I/Q stream for one band (belt-and-suspenders backup)
+  scan     live decode; saves each detected burst as raw I/Q (-S) and logs JSON
+  record   dump a continuous raw I/Q stream for one band (backup)
   decode   run rtl_433 over a recorded file (no radio needed)
-  watch    live decode, but only surface hits whose ID is in --ids (your car)
+  watch    live decode, but only show hits whose ID is in --ids
 
 Notes
-  * B200 over USB 2.0: keep --rate <= 4e6. Default 1024k suits TPMS.
-  * Antenna on RX2. Whip/telescopic tuned near 433 or 315 MHz is plenty.
-  * Band: US/Japan/Korea cars = 315 MHz, EU/most others = 433.92 MHz.
-    If you know your market, pick one (--band us|eu) and camp on it - you catch
-    more than hopping. Use --band both only if unsure.
+  * B200 over USB 2.0: keep --rate <= 4e6. Default 1024k is enough for TPMS.
+  * Antenna on RX2; a whip tuned near 433 or 315 MHz is fine.
+  * US/Japan/Korea cars use 315 MHz, EU and most others 433.92 MHz. Stay on
+    one band (--band us|eu); hopping (--band both) misses frames.
 """
 import argparse
 import os

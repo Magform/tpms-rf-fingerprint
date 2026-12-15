@@ -1,24 +1,24 @@
 RX calibration: +2.002 ppm mean from 59 entries (spread 0.094 ppm, interpolated per burst)
-  seg_004/g001_433.92M_2048k.cs16  cfo=    -175Hz dev= 40511Hz rise= 10.3us snr=  16dB  Ford:S041
-  seg_004/g002_433.92M_2048k.cs16  cfo=   +1437Hz dev= 40514Hz rise= 13.7us snr=  19dB  Ford:S042
-  seg_004/g003_433.92M_2048k.cs16  cfo=   +1422Hz dev= 40547Hz rise=  4.9us snr=  17dB  Ford:S042
-  seg_004/g004_433.92M_2048k.cs16  cfo=   +1389Hz dev= 40525Hz rise= 43.9us snr=  13dB  
-  seg_006/g001_433.92M_2048k.cs16  cfo=  +18895Hz dev=     0Hz rise=  5.4us snr=  19dB  Schrader:S044
-  seg_006/g002_433.92M_2048k.cs16  cfo=  +19033Hz dev=     0Hz rise=  4.4us snr=  16dB  Schrader:S044
-  seg_006/g003_433.92M_2048k.cs16  cfo=  +18903Hz dev=     0Hz rise= 12.2us snr=  13dB  Schrader:S044
-  seg_006/g004_433.92M_2048k.cs16  cfo=  +18924Hz dev=     0Hz rise=  2.9us snr=  17dB  Schrader:S044
-  seg_018/g001_433.92M_2048k.cs16  cfo=   +2980Hz dev=     0Hz rise= 12.7us snr=  13dB  Schrader:S045
-  seg_021/g001_433.92M_2048k.cs16  cfo=   +5458Hz dev= 38674Hz rise= 30.8us snr=  13dB  Renault:S046
-  seg_052/g001_433.92M_2048k.cs16  cfo=  -19320Hz dev= 36366Hz rise= 34.7us snr=  14dB  Abarth-124Spider:S047
-  seg_052/g002_433.92M_2048k.cs16  cfo=  -11593Hz dev= 37212Hz rise=  3.9us snr=  18dB  Abarth-124Spider:S048
-  seg_052/g003_433.92M_2048k.cs16  cfo=  -11567Hz dev= 37235Hz rise=  7.3us snr=  14dB  Abarth-124Spider:S048
-  seg_053/g001_433.92M_2048k.cs16  cfo=   -3469Hz dev=     0Hz rise=  3.4us snr=  22dB  Schrader-EG53MA4:S037
-  seg_053/g002_433.92M_2048k.cs16  cfo=   -5029Hz dev=     0Hz rise= 37.1us snr=  12dB  Schrader-EG53MA4:S037
-  seg_053/g003_433.92M_2048k.cs16  cfo=   -3901Hz dev=     0Hz rise=  2.0us snr=  18dB  Schrader-EG53MA4:S037
-  seg_053/g004_433.92M_2048k.cs16  cfo=   -3132Hz dev=     0Hz rise=  2.9us snr=  18dB  Schrader-EG53MA4:S037
-  seg_056/g001_433.92M_2048k.cs16  cfo=   +7151Hz dev= 40259Hz rise= 45.9us snr=  11dB  Abarth-124Spider:S020
-  seg_056/g002_433.92M_2048k.cs16  cfo=   +5632Hz dev= 40222Hz rise=  3.9us snr=  15dB  Abarth-124Spider:S049
-  seg_056/g003_433.92M_2048k.cs16  cfo=   +5596Hz dev= 40186Hz rise=  nanus snr=  13dB  Abarth-124Spider:S049
-  seg_057/g001_433.92M_2048k.cs16  cfo=   +4897Hz dev= 39149Hz rise= 14.2us snr=  14dB  Renault:S050
+  seg_004/g001_433.92M_2048k.cs16    cfo=    -285Hz dev= 41057Hz chip= 19238.6Hz snr=  15dB data-aided Ford:S041
+  seg_004/g002_433.92M_2048k.cs16    cfo=   +1231Hz dev= 41140Hz chip= 19248.4Hz snr=  19dB data-aided Ford:S042
+  seg_004/g003_433.92M_2048k.cs16    cfo=   +1220Hz dev= 41056Hz chip= 19249.8Hz snr=  17dB data-aided Ford:S042
+  seg_004/g004_433.92M_2048k.cs16    cfo=   +1210Hz dev= 41137Hz chip= 19246.8Hz snr=  13dB data-aided 
+  seg_006/g001_433.92M_2048k.cs16    cfo=  +18681Hz dev=     0Hz chip=  8166.2Hz snr=  18dB ook-frame  Schrader:S044
+  seg_006/g002_433.92M_2048k.cs16    cfo=  +18676Hz dev=     0Hz chip=  8165.9Hz snr=  16dB ook-frame  Schrader:S044
+  seg_006/g003_433.92M_2048k.cs16    cfo=  +18670Hz dev=     0Hz chip=  8169.6Hz snr=  13dB ook-frame  Schrader:S044
+  seg_006/g004_433.92M_2048k.cs16    cfo=  +18670Hz dev=     0Hz chip=  8166.9Hz snr=  17dB ook-frame  Schrader:S044
+  seg_018/g001_433.92M_2048k.cs16    cfo=   +3543Hz dev=     0Hz chip=  8184.9Hz snr=  14dB ook-frame  Schrader:S045
+  seg_021/g001_433.92M_2048k.cs16    cfo=   +5321Hz dev= 39241Hz chip= 19459.2Hz snr=  13dB data-aided Renault:S046
+  seg_052/g001_433.92M_2048k.cs16    cfo=  -19254Hz dev= 38116Hz chip= 19260.5Hz snr=  14dB data-aided Abarth-124Spider:S047
+  seg_052/g002_433.92M_2048k.cs16    cfo=  -11706Hz dev= 38816Hz chip= 19260.7Hz snr=  18dB data-aided Abarth-124Spider:S048
+  seg_052/g003_433.92M_2048k.cs16    cfo=  -11703Hz dev= 38826Hz chip= 19260.9Hz snr=  14dB data-aided Abarth-124Spider:S048
+  seg_053/g001_433.92M_2048k.cs16    cfo=   -6865Hz dev=     0Hz chip=  8385.6Hz snr=  22dB ook-frame  Schrader-EG53MA4:S037
+  seg_053/g002_433.92M_2048k.cs16    cfo=   -6865Hz dev=     0Hz chip=  8382.1Hz snr=  12dB ook-frame  Schrader-EG53MA4:S037
+  seg_053/g003_433.92M_2048k.cs16    cfo=   -6868Hz dev=     0Hz chip=  8387.7Hz snr=  18dB ook-frame  Schrader-EG53MA4:S037
+  seg_053/g004_433.92M_2048k.cs16    cfo=   -6871Hz dev=     0Hz chip=  8385.5Hz snr=  18dB ook-frame  Schrader-EG53MA4:S037
+  seg_056/g001_433.92M_2048k.cs16    cfo=   +7188Hz dev= 40285Hz chip= 19345.6Hz snr=  12dB data-aided Abarth-124Spider:S020
+  seg_056/g002_433.92M_2048k.cs16    cfo=   +5746Hz dev= 40274Hz chip= 19345.5Hz snr=  15dB data-aided Abarth-124Spider:S049
+  seg_056/g003_433.92M_2048k.cs16    cfo=   +5749Hz dev= 40288Hz chip= 19345.6Hz snr=  13dB data-aided Abarth-124Spider:S049
+  seg_057/g001_433.92M_2048k.cs16    cfo=   +5027Hz dev= 39735Hz chip= 19232.8Hz snr=  14dB data-aided Renault:S050
 
 wrote 21 feature rows -> results/analysis/session_20261116_183644/features.csv

@@ -1,33 +1,21 @@
 #!/usr/bin/env python3
 """
-Receiver frequency calibration WITHOUT external hardware, using LTE base
-stations as the reference ("signals of opportunity").
+Receiver frequency calibration from LTE base stations (no external reference).
 
-Why it works
-  LTE eNodeBs must hold their carrier within +/-0.05 ppm (3GPP TS 36.104),
-  ~40x better than the B200's TCXO (+/-2 ppm). LTE is OFDM with a cyclic
-  prefix (CP): correlating each CP with the end of its symbol gives the
-  residual frequency offset with ~Hz precision.
-
-The ambiguity, and how it is resolved
-  The CP only measures the offset modulo one subcarrier (15 kHz), and we don't
-  know which 100 kHz raster point is the true carrier centre, so a single
-  carrier gives the offset only modulo 5 kHz (15k and 100k share a 5k grid).
-  An alias shifts the reading by a fixed number of HERTZ, while the receiver
-  error is a fixed number of PPM (scales with frequency). Measuring carriers
-  in different bands (e.g. 806 MHz and 1850 MHz) leaves exactly one ppm value
-  consistent with all of them. A previous calibration is used as a prior
-  (the TCXO cannot drift by the 2.7-6 ppm separating aliases); with neither,
-  a single carrier is accepted only if exactly one alias falls inside the
-  B200's plausible +/-3 ppm window. The PSS (LTE sync signal) is only used to
-  confirm that a frequency really carries LTE.
+eNodeB carriers are within +/-0.05 ppm (3GPP TS 36.104), much better than the
+B200 TCXO (+/-2 ppm). Correlating each OFDM cyclic prefix with the end of its
+symbol gives the residual offset, but only modulo 5 kHz (15 kHz subcarriers,
+100 kHz raster). An alias is a fixed offset in Hz while the receiver error is
+in ppm, so carriers in different bands leave one consistent ppm value. With a
+single band we use the previous calibration as a prior, or accept the result
+only if one alias lies within +/-3 ppm. The PSS only confirms that a
+frequency carries LTE.
 
   python lte_cal.py scan                       # find LTE carriers (cached)
   python lte_cal.py auto -c capture_dir        # measure + append rx_cal.json
   python lte_cal.py measure --freq 806e6       # raw measurement, one carrier
 
-Results go to <capture>/rx_cal.json in the format 'rf_dna.py features' reads.
-Calibrate PARKED (Doppler at 50 km/h / 800 MHz is ~0.05 ppm).
+Calibrate while parked (Doppler at 50 km/h and 800 MHz is ~0.05 ppm).
 """
 import argparse
 import json
@@ -101,11 +89,9 @@ CP_IDX = cp_mask()
 
 
 def cp_timed(y, fs=FS_MEAS):
-    """Fine offset [Hz] (mod 15 kHz) using only CP samples.
-
-    Slot timing comes from the CP structure itself (lag-128 products folded
-    over the 0.5 ms slot), so it does not depend on the PSS and is immune to
-    the PSS's frequency/time ambiguity. Returns (eps, s0).
+    """Fine offset [Hz] (mod 15 kHz) from the CP samples only. The slot timing
+    comes from the CP structure (lag-128 products folded over 0.5 ms), so the
+    PSS is not needed. Returns (eps, s0).
     """
     y = y - y.mean()
     m = y[N_FFT:] * np.conj(y[:-N_FFT])
@@ -305,10 +291,8 @@ class Radio:
 
 # ------------------------------------------------------------------ scan
 def scan(radio, bands, verbose=True):
-    """LTE carriers [{freq, metric, nid2, band}], best first, >=1 MHz apart.
-
-    A reported freq may be an alias (+/-100 kHz) of the true centre; that is
-    fine, resolve() accounts for it.
+    """LTE carriers [{freq, metric, nid2, band}], best first, >= 1 MHz apart.
+    A freq may be off by a 100 kHz alias; resolve() handles that.
     """
     found = []
     step, half = 5.8e6, 2.88e6                    # keep 1.92 MHz inside 7.68

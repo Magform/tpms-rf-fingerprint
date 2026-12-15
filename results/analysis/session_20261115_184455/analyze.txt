@@ -1,22 +1,20 @@
 
 27 bursts; distance features: cfo_hz, deviation_hz
-11 labelled sensors: Ford:S001, Ford:S010, Ford:S031, Ford:S032, Ford:S033, Ford:S034, Ford:S036, Ford:S038, Renault:S030, Schrader-EG53MA4:S035, Schrader-EG53MA4:S037
+10 labelled sensors: Ford:S001, Ford:S010, Ford:S031, Ford:S033, Ford:S034, Ford:S036, Ford:S038, Renault:S030, Schrader-EG53MA4:S035, Schrader-EG53MA4:S037
 
 per-sensor summary (mean +/- std):
-  sensor                   n       cfo_hz     dev_hz   rise_us    obw_hz
-  Ford:S001                4  -5208+/-324 34979+/-94     20.1     461500
-  Ford:S010                3     -854+/-6 40478+/-16     13.7     483333
-  Ford:S031                3  -3130+/-160 39397+/-103     23.3     945333
-  Ford:S032                1     2123+/-0  34494+/-0     26.9     644000
-  Ford:S033                1     3839+/-0  40529+/-0      0.0     966000
-  Ford:S034                2    3877+/-10 40546+/-17      2.2     254000
-  Ford:S036                1     3138+/-0  40496+/-0     11.2    1170000
-  Ford:S038                4   -4724+/-74 35058+/-77     27.3     493500
-  Renault:S030             1     1921+/-0  39338+/-0      3.9     652000
-  Schrader-EG53MA4:S035    3   3123+/-329      0+/-0      5.4    1772187
-  Schrader-EG53MA4:S037    4  -3559+/-520      0+/-0     18.7     812648
+  sensor                   n       cfo_hz      dev_hz       chip_hz  obw_khz
+  Ford:S001                4  -5176+/-345   35364+/-4 19230.6+/-0.1    211.0
+  Ford:S010                3     -902+/-8  41471+/-35 19152.7+/-4.2    172.7
+  Ford:S031                3    -3359+/-3  40131+/-55 19256.9+/-1.8    250.7
+  Ford:S033                1     3744+/-0   41153+/-0 19248.3+/-0.0    210.0
+  Ford:S034                2     3903+/-1  41121+/-39 19202.5+/-7.6    166.0
+  Ford:S036                1     3171+/-0   41440+/-0 19138.8+/-0.0    316.0
+  Ford:S038                4    -4750+/-3  35380+/-10 19230.5+/-0.1    161.0
+  Renault:S030             1     1833+/-0   40094+/-0 19234.8+/-0.0    162.0
+  Schrader-EG53MA4:S035    3     2666+/-3       0+/-0  8415.9+/-0.7    243.3
+  Schrader-EG53MA4:S037    4    -6912+/-1       0+/-0  8385.8+/-0.7    128.0
 
-separability (1-NN leave-one-out agreement): 96% of 23 bursts from sensors heard >= 2 times (4 single-burst sensors only act as distractors)
-unsupervised k=11 cluster purity vs true sensors: 93%
-VERDICT: sensors separate cleanly
+separability (1-NN leave-one-out agreement): 96% of 23 bursts from sensors heard >= 2 times (3 single-burst sensors only act as distractors)
+unsupervised k=10 cluster purity vs true sensors: 92%
 plot -> results/analysis/session_20261115_184455/rf_dna.png

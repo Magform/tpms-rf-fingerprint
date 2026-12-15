@@ -3,16 +3,15 @@
 7 labelled sensors: Abarth-124Spider:S064, Abarth-124Spider:S066, Abarth-124Spider:S067, Abarth-124Spider:S068, Ford:S063, Renault:S065, Schrader:S062
 
 per-sensor summary (mean +/- std):
-  sensor                   n       cfo_hz     dev_hz   rise_us    obw_hz
-  Abarth-124Spider:S064    1    -9774+/-0  36096+/-0      4.4     480000
-  Abarth-124Spider:S066    3  -13639+/-10  37008+/-7      2.8     809333
-  Abarth-124Spider:S067    1   -14868+/-0  34279+/-0     12.7    1464000
-  Abarth-124Spider:S068    1    -8860+/-0  36323+/-0     11.7    1390000
-  Ford:S063                3    1357+/-21 40445+/-17     13.5    1306000
-  Renault:S065             1     2441+/-0  39213+/-0      2.9     270000
-  Schrader:S062            1     5911+/-0      0+/-0      2.0    1594471
+  sensor                   n       cfo_hz      dev_hz       chip_hz  obw_khz
+  Abarth-124Spider:S064    1    -9480+/-0   37439+/-0 19260.8+/-0.0    264.0
+  Abarth-124Spider:S066    3   -13465+/-3  38993+/-32 19260.6+/-0.0    259.3
+  Abarth-124Spider:S067    1   -14796+/-0   36252+/-0 19260.7+/-0.0    250.0
+  Abarth-124Spider:S068    1    -8560+/-0   38758+/-0 19261.0+/-0.0    346.0
+  Ford:S063                3     1483+/-8  41385+/-53 19296.2+/-2.2    161.3
+  Renault:S065             1     2323+/-0   39662+/-0 19172.6+/-0.0    172.0
+  Schrader:S062            1     7387+/-0       0+/-0  8184.5+/-0.0    218.0
 
 separability (1-NN leave-one-out agreement): 100% of 6 bursts from sensors heard >= 2 times (5 single-burst sensors only act as distractors)
 unsupervised k=7 cluster purity vs true sensors: 100%
-VERDICT: sensors separate cleanly
 plot -> results/analysis/session_20261117_172406/rf_dna.png

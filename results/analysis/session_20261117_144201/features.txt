@@ -1,12 +1,12 @@
 RX calibration: +1.995 ppm mean from 3 entries (spread 0.019 ppm, interpolated per burst)
-  seg_002/g001_433.92M_2048k.cs16  cfo=   +6107Hz dev=     0Hz rise=  5.9us snr=  34dB  Schrader:S057
-  seg_002/g002_433.92M_2048k.cs16  cfo=   +6161Hz dev=     0Hz rise=  6.3us snr=  33dB  Schrader:S057
-  seg_002/g003_433.92M_2048k.cs16  cfo=   +6094Hz dev=     0Hz rise=  6.3us snr=  34dB  Schrader:S057
-  seg_002/g004_433.92M_2048k.cs16  cfo=   +6128Hz dev=     0Hz rise=  6.8us snr=  24dB  Schrader:S057
-  seg_002/g005_433.92M_2048k.cs16  cfo=   +5917Hz dev=     0Hz rise=  5.4us snr=  20dB  Schrader:S057
-  seg_002/g006_433.92M_2048k.cs16  cfo=   +6077Hz dev=     0Hz rise=  6.3us snr=  32dB  Schrader:S057
-  seg_002/g007_433.92M_2048k.cs16  cfo=   +6101Hz dev=     0Hz rise=  5.9us snr=  33dB  Schrader:S057
-  seg_002/g008_433.92M_2048k.cs16  cfo=  +12963Hz dev=  4095Hz rise= 13.2us snr=  16dB  
-  seg_002/g009_433.92M_2048k.cs16  cfo=  +12986Hz dev=  4118Hz rise= 11.7us snr=  20dB  Schrader-EG53MA4:S058
+  seg_002/g001_433.92M_2048k.cs16    cfo=   +6809Hz dev=     0Hz chip=  8196.9Hz snr=  34dB ook-frame  Schrader:S057
+  seg_002/g002_433.92M_2048k.cs16    cfo=   +6812Hz dev=     0Hz chip=  8196.9Hz snr=  33dB ook-frame  Schrader:S057
+  seg_002/g003_433.92M_2048k.cs16    cfo=   +6811Hz dev=     0Hz chip=  8196.9Hz snr=  33dB ook-frame  Schrader:S057
+  seg_002/g004_433.92M_2048k.cs16    cfo=   +6814Hz dev=     0Hz chip=  8196.9Hz snr=  24dB ook-frame  Schrader:S057
+  seg_002/g005_433.92M_2048k.cs16    cfo=   +6795Hz dev=     0Hz chip=  8196.8Hz snr=  22dB ook-frame  Schrader:S057
+  seg_002/g006_433.92M_2048k.cs16    cfo=   +6806Hz dev=     0Hz chip=  8196.9Hz snr=  31dB ook-frame  Schrader:S057
+  seg_002/g007_433.92M_2048k.cs16    cfo=   +6807Hz dev=     0Hz chip=  8196.9Hz snr=  33dB ook-frame  Schrader:S057
+  seg_002/g008_433.92M_2048k.cs16    cfo=   +4647Hz dev=     0Hz chip=  8380.3Hz snr=  16dB ook-frame  Schrader-EG53MA4:S058
+  seg_002/g009_433.92M_2048k.cs16    cfo=   +4627Hz dev=     0Hz chip=  8378.9Hz snr=  19dB ook-frame  Schrader-EG53MA4:S058
 
 wrote 9 feature rows -> results/analysis/session_20261117_144201/features.csv

@@ -1,35 +1,39 @@
 # TPMS RF fingerprinting
 
-Specific emitter identification (RF-DNA) of car TPMS sensors. We test whether randomizing or removing the TPMS ID would stop car tracking. It would not be enough, because each sensor's radio hardware has a fingerprint (mainly its carrier frequency offset and FSK deviation) that can be recognized again on a different day.
+Specific emitter identification (RF fingerprinting) of car TPMS sensors. We test whether randomizing or removing the TPMS ID would stop car tracking. It would not be enough, because each sensor's radio hardware has a fingerprint (mainly its carrier frequency offset, FSK deviation and symbol rate) that can be recognized again later.
 
 Course project for Cyber-Physical Systems and IoT Security, University of Padova, by Nicolas Ferraresso and Dante Geretto. The report is [report/main.pdf](report/main.pdf).
 
-Hardware: USRP B200 and Raspberry Pi 5 (headless capture), rtl_433 for decoding, and receiver calibration from LTE base stations (no external reference clock).
+Hardware: USRP B200 and Raspberry Pi 5 (headless capture at a fixed spot next to a street), rtl_433 for decoding, and receiver calibration from LTE base stations (no external reference clock).
 
 ## Data
 
-The raw data covers 32 capture sessions recorded between 14 and 18 November 2026 near parked cars. In the decoded files, sensor IDs are replaced by labels such as `Ford:S001` (protocol family and a running number). The raw I/Q bursts still contain the transmitted IDs, because rtl_433 can decode them again.
+The raw data cover 32 capture sessions recorded between 14 and 18 November 2026 (73 h). In the decoded files, sensor IDs are replaced by aliases such as `Ford:S001` (protocol family and a running number).
+
+A burst is labelled only if its stored I/Q samples decode again with rtl_433 (replay, `-Y minlevel=-50`) with a valid CRC or checksum, and, when the live decode of the same burst exists, both name the same sensor. 137 of the 147 stored bursts are labelled this way (63 sensors); the 5 bursts with only a live decode are kept in the `label_live` column for a sensitivity analysis.
 
 ## Reproduce
 
 ```sh
-pip install -r requirements.txt
-python3 run_analysis.py
-python3 analysis_explore.py
-python3 analysis_collision.py
-python3 analysis_classify.py
-python3 analysis_openset.py
+pip install -r requirements.txt          # plus rtl_433 25.12 for the replay labels
+python3 run_analysis.py                  # features of every burst -> results/analysis/
+python3 analysis_explore.py              # feature ranking
+python3 analysis_classify.py             # verification and identification (~10 min, random forest)
+python3 analysis_openset.py              # open set (~2 min)
+python3 analysis_collision.py            # simulation: number of cars and wheels heard
+python3 analysis_cars.py                 # wheels per passage, same-car pairs, temperature
+python3 analysis_synthetic.py            # validation of the estimators on synthetic bursts
 jupyter nbconvert --to notebook --execute --inplace results/analysis/TPMS_analysis.ipynb
-python3 report/figures/make_figures.py
+python3 report/figures/make_figures.py   # figures and report/figures/numbers.tex
 cd report && latexmk -pdf main.tex
 ```
 
-Run the commands from the repository root. The committed outputs in `results/analysis/` are the ones used in the report. On our latest check (Python 3.14, numpy 2.5.4, scipy 1.18.1, pandas 2.3.3, matplotlib 3.11.2, rtl_433 25.12) rerunning `run_analysis.py` moved some CFO estimates by a few Hz. The verification EER and the nearest centroid accuracies stayed the same, but secondary numbers such as the random forest accuracy and some open set EERs moved by one or two points.
+## Main results
 
-## Key results (current data)
-
-- 147 bursts in total, 95 of them from 27 sensors heard at least twice, plus 4 sensors heard in more than one session.
-- Verification EER (CFO and deviation): **4.3 % same session, 4.4 % across days**.
-- Best classifier: standardized **nearest centroid on CFO and deviation**. It beat 1-NN, LDA, SVM, logistic regression, random forest, extra trees and gradient boosting. Adding more features or using more flexible models made the results across days worse.
-- Whole car (4-wheel) matching stays reliable at scale where single wheel CFO collides.
-- Open set (known sensor or new car?) is the weak spot. From a single burst the open set EER is **28 to 31 % within a session and 29 to 43 % across days**, and none of seven open set alternatives is consistently better. In simulation, deciding per car (4 wheels) brings it to 5.8 % among 50 cars with the largest noise we measured (500 Hz), against 88 % for a single wheel.
+- Feature estimation: the FSK carrier is estimated with a decision-directed phase fit, which does not depend on the payload, and an OOK carrier over the whole 17-30 ms frame. On synthetic bursts both are unbiased within 0.1 Hz.
+- Repeatability within a session: median CFO std 8.9 Hz (FSK) and 4.9 Hz (ASK), against a spread of 8.1 kHz across sensors. Within a protocol family the spread across sensors is 83 times the spread within a session for the CFO, 34 times for the deviation and 21 times for the chip rate.
+- Verification on CFO and deviation, impostors of the same family: EER 2.3 % within a session and 1.9 % across days (95 % intervals 0-7.5 % and 0-4.9 %).
+- Identification, standardized nearest centroid on CFO and deviation: 97.2 % (105/108) leave one burst out, 23/23 across days. It beats 1-NN and a random forest (78.7 % on the same features, 68.5 % on six features).
+- Across days only 3 sensors were heard twice (CFO changes of 24, 44 and 185 Hz). The CFO of one sensor moved by 796 Hz between frames reporting 20 and 14 degC. Accepting live-only labels adds it as a fourth sensor, and the cross-day EER rises to 6.1 %.
+- Open set from a single burst: EER 5.7 % within a session and 9.6 % across days. None of seven alternative open set scorers in `analysis_openset.py` is consistently better.
+- Simulation: one wheel collides quickly (68 % misidentification among 50 cars at 200 Hz noise), two or more wheels keep it low, but in our recordings one receiver heard a single wheel in 74 % of the passages and never all four.

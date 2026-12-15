@@ -1,18 +1,18 @@
 RX calibration: +1.976 ppm mean from 29 entries (spread 0.073 ppm, interpolated per burst)
-  seg_015/g001_433.92M_2048k.cs16  cfo=   +6067Hz dev= 40258Hz rise= 18.1us snr=  13dB  Renault-0435R:S021
-  seg_015/g002_433.92M_2048k.cs16  cfo=   +6105Hz dev= 40291Hz rise=  3.9us snr=  17dB  Renault-0435R:S021
-  seg_015/g003_433.92M_2048k.cs16  cfo=   +6095Hz dev= 40272Hz rise=  1.0us snr=  23dB  Renault-0435R:S021
-  seg_015/g004_433.92M_2048k.cs16  cfo=   +6149Hz dev= 40323Hz rise= 39.6us snr=  13dB  Renault-0435R:S021
-  seg_015/g005_433.92M_2048k.cs16  cfo=   +6123Hz dev= 40283Hz rise=  nanus snr=  13dB  Renault-0435R:S021
-  seg_016/g001_433.92M_2048k.cs16  cfo=    -335Hz dev= 39875Hz rise=  1.0us snr=  17dB  Renault:S022
-  seg_016/g002_433.92M_2048k.cs16  cfo=     -47Hz dev= 40216Hz rise=  4.9us snr=  19dB  Renault:S022
-  seg_021/g001_433.92M_2048k.cs16  cfo=   +1924Hz dev= 39898Hz rise= 32.2us snr=  13dB  
-  seg_021/g002_433.92M_2048k.cs16  cfo=   +1885Hz dev= 39846Hz rise=  nanus snr=  15dB  
-  seg_021/g003_433.92M_2048k.cs16  cfo=   -2634Hz dev= 38803Hz rise=  1.5us snr=  21dB  
-  seg_021/g004_433.92M_2048k.cs16  cfo=   -2396Hz dev= 38563Hz rise=  5.4us snr=  18dB  Ford:S024
-  seg_021/g005_433.92M_2048k.cs16  cfo=   -6137Hz dev= 40598Hz rise=  7.3us snr=  16dB  
-  seg_021/g006_433.92M_2048k.cs16  cfo=   -6110Hz dev= 40645Hz rise=  2.0us snr=  20dB  Ford:S026
-  seg_021/g007_433.92M_2048k.cs16  cfo=   -6132Hz dev= 40615Hz rise= 13.7us snr=  16dB  
-  seg_021/g008_433.92M_2048k.cs16  cfo=    +872Hz dev= 39148Hz rise= 21.0us snr=  14dB  
+  seg_015/g001_433.92M_2048k.cs16    cfo=   +6231Hz dev= 40336Hz chip= 19345.5Hz snr=  14dB data-aided Renault-0435R:S021
+  seg_015/g002_433.92M_2048k.cs16    cfo=   +6230Hz dev= 40318Hz chip= 19345.4Hz snr=  18dB data-aided Renault-0435R:S021
+  seg_015/g003_433.92M_2048k.cs16    cfo=   +6225Hz dev= 40327Hz chip= 19345.6Hz snr=  23dB data-aided Renault-0435R:S021
+  seg_015/g004_433.92M_2048k.cs16    cfo=   +6237Hz dev= 40296Hz chip= 19345.6Hz snr=  13dB data-aided Renault-0435R:S021
+  seg_015/g005_433.92M_2048k.cs16    cfo=   +6217Hz dev= 40329Hz chip= 19345.4Hz snr=  13dB data-aided Renault-0435R:S021
+  seg_016/g001_433.92M_2048k.cs16    cfo=    -346Hz dev= 40829Hz chip= 19188.8Hz snr=  17dB data-aided Renault:S022
+  seg_016/g002_433.92M_2048k.cs16    cfo=    -244Hz dev= 40851Hz chip= 19187.4Hz snr=  18dB data-aided Renault:S022
+  seg_021/g001_433.92M_2048k.cs16    cfo=   +1784Hz dev= 40741Hz chip= 19243.3Hz snr=  13dB data-aided Ford:S023
+  seg_021/g002_433.92M_2048k.cs16    cfo=   +1874Hz dev= 40817Hz chip= 19253.3Hz snr=  15dB data-aided Ford:S023
+  seg_021/g003_433.92M_2048k.cs16    cfo=   -2642Hz dev= 39223Hz chip= 19162.9Hz snr=  21dB data-aided 
+  seg_021/g004_433.92M_2048k.cs16    cfo=   -2543Hz dev= 39300Hz chip= 19158.8Hz snr=  19dB data-aided Ford:S024
+  seg_021/g005_433.92M_2048k.cs16    cfo=   -6178Hz dev= 41228Hz chip= 19233.3Hz snr=  16dB data-aided Ford:S026
+  seg_021/g006_433.92M_2048k.cs16    cfo=   -6194Hz dev= 41300Hz chip= 19221.5Hz snr=  21dB data-aided Ford:S026
+  seg_021/g007_433.92M_2048k.cs16    cfo=   -6200Hz dev= 41375Hz chip= 19236.5Hz snr=  16dB data-aided Ford:S026
+  seg_021/g008_433.92M_2048k.cs16    cfo=    +984Hz dev= 39702Hz chip= 19232.7Hz snr=  14dB data-aided Citroen:S027
 
 wrote 15 feature rows -> results/analysis/session_20261114_234718/features.csv

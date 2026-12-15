@@ -1,4 +1,4 @@
 RX calibration: +1.979 ppm mean from 6 entries (spread 0.023 ppm, interpolated per burst)
-  seg_001/g001_433.92M_2048k.cs16  cfo=    -353Hz dev= 38228Hz rise=  3.9us snr=  18dB  Renault:S029
+  seg_001/g001_433.92M_2048k.cs16    cfo=    -396Hz dev= 38953Hz chip= 19224.2Hz snr=  18dB data-aided Renault:S029
 
 wrote 1 feature rows -> results/analysis/session_20261115_170248/features.csv

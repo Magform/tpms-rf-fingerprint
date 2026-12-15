@@ -1,69 +1,73 @@
 
 147 bursts; distance features: cfo_hz, deviation_hz
-58 labelled sensors: Abarth-124Spider:S020, Abarth-124Spider:S039, Abarth-124Spider:S040, Abarth-124Spider:S047, Abarth-124Spider:S048, Abarth-124Spider:S049, Abarth-124Spider:S064, Abarth-124Spider:S066, Abarth-124Spider:S067, Abarth-124Spider:S068, Citroen:S019, Ford:S001, Ford:S002, Ford:S010, Ford:S011, Ford:S018, Ford:S024, Ford:S026, Ford:S031, Ford:S032, Ford:S033, Ford:S034, Ford:S036, Ford:S038, Ford:S041, Ford:S042, Ford:S051, Ford:S054, Ford:S055, Ford:S060, Ford:S061, Ford:S063, Ford:S069, Hyundai-VDO:S009, Hyundai-VDO:S015, Hyundai-VDO:S016, Renault-0435R:S021, Renault-0435R:S053, Renault:S012, Renault:S013, Renault:S022, Renault:S029, Renault:S030, Renault:S046, Renault:S050, Renault:S056, Renault:S059, Renault:S065, Schrader-EG53MA4:S003, Schrader-EG53MA4:S014, Schrader-EG53MA4:S035, Schrader-EG53MA4:S037, Schrader-EG53MA4:S058, Schrader:S017, Schrader:S044, Schrader:S045, Schrader:S057, Schrader:S062
+63 labelled sensors: Abarth-124Spider:S020, Abarth-124Spider:S039, Abarth-124Spider:S040, Abarth-124Spider:S047, Abarth-124Spider:S048, Abarth-124Spider:S049, Abarth-124Spider:S064, Abarth-124Spider:S066, Abarth-124Spider:S067, Abarth-124Spider:S068, Citroen:S019, Citroen:S027, Ford:S001, Ford:S002, Ford:S004, Ford:S005, Ford:S006, Ford:S007, Ford:S008, Ford:S010, Ford:S018, Ford:S023, Ford:S024, Ford:S026, Ford:S031, Ford:S033, Ford:S034, Ford:S036, Ford:S038, Ford:S041, Ford:S042, Ford:S051, Ford:S054, Ford:S055, Ford:S060, Ford:S061, Ford:S063, Ford:S069, Hyundai-VDO:S009, Hyundai-VDO:S015, Hyundai-VDO:S016, Renault-0435R:S021, Renault-0435R:S053, Renault:S012, Renault:S013, Renault:S022, Renault:S029, Renault:S030, Renault:S046, Renault:S050, Renault:S056, Renault:S059, Renault:S065, Schrader-EG53MA4:S003, Schrader-EG53MA4:S014, Schrader-EG53MA4:S035, Schrader-EG53MA4:S037, Schrader-EG53MA4:S058, Schrader:S017, Schrader:S044, Schrader:S045, Schrader:S057, Schrader:S062
 
 per-sensor summary (mean +/- std):
-  sensor                   n       cfo_hz     dev_hz   rise_us    obw_hz
-  Abarth-124Spider:S020    1     7151+/-0  40259+/-0     45.9    1514000
-  Abarth-124Spider:S039    2   12630+/-17 39527+/-17      7.1     489000
-  Abarth-124Spider:S040    1    24717+/-0  39104+/-0      1.0     444000
-  Abarth-124Spider:S047    1   -19320+/-0  36366+/-0     34.7    1268000
-  Abarth-124Spider:S048    2  -11580+/-13 37224+/-11      5.6     920000
-  Abarth-124Spider:S049    2    5614+/-18 40204+/-18      2.0    1185000
-  Abarth-124Spider:S064    1    -9774+/-0  36096+/-0      4.4     480000
-  Abarth-124Spider:S066    3  -13639+/-10  37008+/-7      2.8     809333
-  Abarth-124Spider:S067    1   -14868+/-0  34279+/-0     12.7    1464000
-  Abarth-124Spider:S068    1    -8860+/-0  36323+/-0     11.7    1390000
-  Citroen:S019             1     8671+/-0  34574+/-0      6.8     540000
-  Ford:S001                5  -5108+/-351 35009+/-103     28.2     698400
-  Ford:S002                3   -6878+/-15 34940+/-10     10.9    1517333
-  Ford:S010                6     -859+/-7 40467+/-17      8.1     473333
-  Ford:S011                1     2313+/-0  40621+/-0     20.5    1468000
-  Ford:S018                2     876+/-12  40678+/-7      3.7     574000
-  Ford:S024                1    -2396+/-0  38563+/-0      5.4     834000
-  Ford:S026                1    -6110+/-0  40645+/-0      2.0     268000
-  Ford:S031                3  -3130+/-160 39397+/-103     23.3     945333
-  Ford:S032                1     2123+/-0  34494+/-0     26.9     644000
-  Ford:S033                1     3839+/-0  40529+/-0      0.0     966000
-  Ford:S034                2    3877+/-10 40546+/-17      2.2     254000
-  Ford:S036                1     3138+/-0  40496+/-0     11.2    1170000
-  Ford:S038                4   -4724+/-74 35058+/-77     27.3     493500
-  Ford:S041                1     -175+/-0  40511+/-0     10.3    1014000
-  Ford:S042                2     1430+/-7 40530+/-17      9.3     656000
-  Ford:S051                1     2869+/-0  39177+/-0      9.8    1126000
-  Ford:S054                1    -1849+/-0  40484+/-0      3.4     344000
-  Ford:S055                2    -1122+/-4 40551+/-32      4.2     736000
-  Ford:S060                1      129+/-0  39836+/-0      7.3    1010000
-  Ford:S061                1      955+/-0  40614+/-0     37.6    1508000
-  Ford:S063                3    1357+/-21 40445+/-17     13.5    1306000
-  Ford:S069                1      887+/-0  40682+/-0      1.0    1492000
-  Hyundai-VDO:S009         2     7078+/-4  36392+/-5      2.0     299000
-  Hyundai-VDO:S015         2   13692+/-10  35918+/-9      1.7     196000
-  Hyundai-VDO:S016         3   13124+/-15 35352+/-51     10.1     223333
-  Renault-0435R:S021       9   6235+/-144 40126+/-179      9.0    1077778
-  Renault-0435R:S053       3   25748+/-16 34939+/-12      3.6     668667
-  Renault:S012             1    -3110+/-0  39269+/-0      2.0     300000
-  Renault:S013             1     2392+/-0  38503+/-0      2.9     294000
-  Renault:S022             2   -191+/-144 40045+/-170      2.9    1072000
-  Renault:S029             1     -353+/-0  38228+/-0      3.9     754000
-  Renault:S030             1     1921+/-0  39338+/-0      3.9     652000
-  Renault:S046             1     5458+/-0  38674+/-0     30.8    1420000
-  Renault:S050             1     4897+/-0  39149+/-0     14.2    1306000
-  Renault:S056             2    -325+/-12  39050+/-4      3.7     880000
-  Renault:S059             2     -585+/-7  39139+/-4      7.1    1304000
-  Renault:S065             1     2441+/-0  39213+/-0      2.9     270000
-  Schrader-EG53MA4:S003    1   -12166+/-0   2999+/-0      3.9       4171
-  Schrader-EG53MA4:S014    3  -4269+/-419      0+/-0      7.8    1087318
-  Schrader-EG53MA4:S035    3   3123+/-329      0+/-0      5.4    1772187
-  Schrader-EG53MA4:S037    8  -3721+/-646      0+/-0     15.0     880424
-  Schrader-EG53MA4:S058    1    12986+/-0   4118+/-0     11.7    1647484
-  Schrader:S017            4    6210+/-53      0+/-0      3.3    1509246
-  Schrader:S044            4   18939+/-55      0+/-0      6.2     854414
-  Schrader:S045            1     2980+/-0      0+/-0     12.7    1899092
-  Schrader:S057            7    6084+/-72      0+/-0      6.1     830024
-  Schrader:S062            1     5911+/-0      0+/-0      2.0    1594471
+  sensor                   n       cfo_hz      dev_hz       chip_hz  obw_khz
+  Abarth-124Spider:S020    1     7188+/-0   40285+/-0 19345.6+/-0.0    182.0
+  Abarth-124Spider:S039    2   12621+/-42  40997+/-13 19122.4+/-0.1    201.0
+  Abarth-124Spider:S040    1    24772+/-0   40378+/-0 19123.1+/-0.0    180.0
+  Abarth-124Spider:S047    1   -19254+/-0   38116+/-0 19260.5+/-0.0    254.0
+  Abarth-124Spider:S048    2   -11705+/-1   38821+/-5 19260.8+/-0.1    249.0
+  Abarth-124Spider:S049    2     5748+/-1   40281+/-7 19345.5+/-0.1    175.0
+  Abarth-124Spider:S064    1    -9480+/-0   37439+/-0 19260.8+/-0.0    264.0
+  Abarth-124Spider:S066    3   -13465+/-3  38993+/-32 19260.6+/-0.0    259.3
+  Abarth-124Spider:S067    1   -14796+/-0   36252+/-0 19260.7+/-0.0    250.0
+  Abarth-124Spider:S068    1    -8560+/-0   38758+/-0 19261.0+/-0.0    346.0
+  Citroen:S019             1     8777+/-0   34969+/-0 19233.0+/-0.0    116.0
+  Citroen:S027             1      984+/-0   39702+/-0 19232.7+/-0.0    136.0
+  Ford:S001                4  -5176+/-345   35364+/-4 19230.6+/-0.1    211.0
+  Ford:S002                1    -6816+/-0   35320+/-0 19230.7+/-0.0    162.0
+  Ford:S004                2    -1329+/-4  41134+/-44 19189.7+/-1.9    156.0
+  Ford:S005                1    -5101+/-0   41139+/-0 19256.1+/-0.0    170.0
+  Ford:S006                2      383+/-6  41151+/-68 19160.2+/-5.4    172.0
+  Ford:S007                2    -2007+/-4   41326+/-3 19168.7+/-1.4    154.0
+  Ford:S008                1    -4051+/-0   41254+/-0 19169.7+/-0.0    154.0
+  Ford:S010                6    -890+/-16  41483+/-29 19146.5+/-8.8    165.7
+  Ford:S018                2      825+/-6  41327+/-63 19120.8+/-1.7    158.0
+  Ford:S023                2    1829+/-45  40779+/-38 19248.3+/-5.0    170.0
+  Ford:S024                1    -2543+/-0   39300+/-0 19158.8+/-0.0    154.0
+  Ford:S026                3    -6191+/-9  41301+/-60 19230.5+/-6.5    162.7
+  Ford:S031                3    -3359+/-3  40131+/-55 19256.9+/-1.8    250.7
+  Ford:S033                1     3744+/-0   41153+/-0 19248.3+/-0.0    210.0
+  Ford:S034                2     3903+/-1  41121+/-39 19202.5+/-7.6    166.0
+  Ford:S036                1     3171+/-0   41440+/-0 19138.8+/-0.0    316.0
+  Ford:S038                4    -4750+/-3  35380+/-10 19230.5+/-0.1    161.0
+  Ford:S041                1     -285+/-0   41057+/-0 19238.6+/-0.0    170.0
+  Ford:S042                2     1225+/-5  41098+/-42 19249.1+/-0.7    153.0
+  Ford:S051                1     2792+/-0   39706+/-0 19230.8+/-0.0    136.0
+  Ford:S054                1    -1786+/-0   41446+/-0 19137.2+/-0.0    158.0
+  Ford:S055                2    -1134+/-9  41213+/-74 19206.6+/-1.5    150.0
+  Ford:S060                1      130+/-0   40866+/-0 19163.6+/-0.0    178.0
+  Ford:S061                1      748+/-0   41664+/-0 19225.7+/-0.0    172.0
+  Ford:S063                3     1483+/-8  41385+/-53 19296.2+/-2.2    161.3
+  Ford:S069                1      854+/-0   41341+/-0 19201.6+/-0.0    170.0
+  Hyundai-VDO:S009         2    7127+/-18  37365+/-16 19132.2+/-0.3    192.0
+  Hyundai-VDO:S015         2    13827+/-3  36884+/-24 19129.3+/-0.0    178.0
+  Hyundai-VDO:S016         3   12969+/-51  35754+/-87 19133.4+/-0.8    166.7
+  Renault-0435R:S021       9    6310+/-92  40318+/-12 19345.5+/-0.1    172.7
+  Renault-0435R:S053       3   25712+/-16  34754+/-64 19130.9+/-0.2    234.7
+  Renault:S012             1    -3082+/-0   39675+/-0 19190.4+/-0.0    170.0
+  Renault:S013             1     2309+/-0   39202+/-0 19459.3+/-0.0    254.0
+  Renault:S022             2    -295+/-51  40840+/-11 19188.1+/-0.7    167.0
+  Renault:S029             1     -396+/-0   38953+/-0 19224.2+/-0.0    172.0
+  Renault:S030             1     1833+/-0   40094+/-0 19234.8+/-0.0    162.0
+  Renault:S046             1     5321+/-0   39241+/-0 19459.2+/-0.0    254.0
+  Renault:S050             1     5027+/-0   39735+/-0 19232.8+/-0.0    136.0
+  Renault:S056             2    -337+/-50  39880+/-13 19214.8+/-3.3    172.0
+  Renault:S059             2     -610+/-7  39723+/-24 19232.8+/-0.1    134.0
+  Renault:S065             1     2323+/-0   39662+/-0 19172.6+/-0.0    172.0
+  Schrader-EG53MA4:S003    4    -8577+/-4       0+/-0  8394.3+/-1.4    122.5
+  Schrader-EG53MA4:S014    3    -7083+/-5       0+/-0  8387.7+/-0.8    121.3
+  Schrader-EG53MA4:S035    3     2666+/-3       0+/-0  8415.9+/-0.7    243.3
+  Schrader-EG53MA4:S037    8   -6890+/-22       0+/-0  8385.5+/-1.5    125.0
+  Schrader-EG53MA4:S058    2    4637+/-10       0+/-0  8379.6+/-0.7    210.0
+  Schrader:S017            4     7571+/-2       0+/-0  8167.1+/-1.3    237.0
+  Schrader:S044            4    18674+/-5       0+/-0  8167.2+/-1.4    218.5
+  Schrader:S045            1     3543+/-0       0+/-0  8184.9+/-0.0    180.0
+  Schrader:S057            7     6808+/-6       0+/-0  8196.9+/-0.0     56.6
+  Schrader:S062            1     7387+/-0       0+/-0  8184.5+/-0.0    218.0
 
-separability (1-NN leave-one-out agreement): 79% of 95 bursts from sensors heard >= 2 times (30 single-burst sensors only act as distractors)
-unsupervised k=58 cluster purity vs true sensors: 84%
-VERDICT: partial separation - needs better SNR or more features
+separability (1-NN leave-one-out agreement): 93% of 108 bursts from sensors heard >= 2 times (29 single-burst sensors only act as distractors)
+unsupervised k=63 cluster purity vs true sensors: 96%
 plot -> results/analysis/all/rf_dna.png

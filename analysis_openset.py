@@ -1,41 +1,12 @@
 #!/usr/bin/env python3
 """
-Task - OPEN-SET evaluation: can the attacker tell a NEW sensor (car) from a
-known one?
+Open-set identification: nearest centroid with a rejection threshold, plus
+seven alternative scorers (Mahalanobis, likelihood ratio, OSNN, simplified
+EVM). Open-set EER and TPIR at 5 % of unknown bursts accepted, across days
+(LOSO) and within a session (LOBO), flat and gated, with bootstrap CIs over
+sensors.
 
-The identification tests in analysis_classify.py are closed-set: every scored
-burst belongs to an enrolled sensor, so the classifier always answers with
-some known sensor. A roadside attacker mostly hears strangers. Here every
-decision gets a rejection threshold tau (nearest match farther than tau ->
-"new sensor") and we measure, sweeping tau:
-
-  open-set EER  threshold where (known bursts rejected or misidentified)
-                = (strangers accepted as some enrolled sensor)
-  TPIR@x%       known bursts correctly identified when at most x% of the
-                strangers are accepted
-
-Protocols (CFO + deviation, like the recommended classifier):
-  across days  leave-one-session-out: enrolled = the other sessions; bursts of
-               sensors never seen there are the strangers (28 known / 97 new)
-  same day     known = leave-one-burst-out on repeated sensors; every burst is
-               also scored as a stranger with ALL bursts of its sensor removed
-               (95 known / 125 new)
-  flat = every enrolled sensor competes; gated = only the same decoder family
-
-Models: the nearest centroid of analysis_classify.py + threshold, and seven
-open-set alternatives fitted on the training split only: Mahalanobis distance
-on the pooled within-sensor noise of each modulation (with/without an SNR
-noise model), likelihood ratio against the enrolled population (GMM-UBM
-style, with/without SNR), nearest-neighbour distance ratio (OSNN) on
-standardised and on Mahalanobis distances, and a simplified extreme value
-machine. SNR only sets how reliable a burst is - never an identity feature.
-
-Finally the Monte-Carlo of analysis_collision.py (the same draws as the
-closed set) compares single-wheel and whole-car (4 wheels) decisions in the
-open set.
-
-  python3 analysis_openset.py
-Reads results/analysis/all/features.csv ; writes results/analysis/openset.png
+  python3 analysis_openset.py      -> results/analysis/openset.png
 """
 import os
 import sys
@@ -51,40 +22,41 @@ import analysis_classify as AC  # noqa: E402
 
 FEATURES = os.path.join(REPO, "results", "analysis", "all", "features.csv")
 FLOOR = 5.0 ** 2              # Hz^2, numerical floor on a variance
-SIGMA_BETWEEN = 7300.0        # between-sensor CFO std, as analysis_collision.py
 
 BASELINE = "Nearest centroid + threshold"
 ALTERNATIVES = ["OSNN (standardized)", "OSNN (Mahalanobis)", "Mahalanobis",
                 "Mahalanobis SNR-aware", "Likelihood ratio",
                 "Likelihood ratio SNR-aware", "EVM (simplified)"]
 PROTOCOLS = [("across days", False), ("across days", True),
-             ("same day", False), ("same day", True)]
+             ("within session", False), ("within session", True)]
 
 
 # ----------------------------------------------------------- data
-def load(path=FEATURES):
+def load(path=FEATURES, label_col="label"):
     df = pd.read_csv(path)
-    df = df[df["label"].notna() & (df["label"] != "")]
-    y = df["label"].to_numpy(str)
-    proto = np.array([AC.protocol(v) for v in y])
+    lab = df["label"].fillna("")
+    if label_col != "label":
+        lab = lab.where(lab != "", df[label_col].fillna(""))
+    df = df[lab != ""].copy()
+    y = lab[lab != ""].to_numpy(str)
     return {"X": df[["cfo_hz", "deviation_hz"]].to_numpy(float), "y": y,
             "sess": df["file"].str.split("/").str[0].to_numpy(str),
-            "proto": proto,
-            "grp": np.where(np.char.startswith(proto, "Schrader"), "ASK", "FSK"),
+            "proto": np.array([AC.family(v) for v in y]),
+            "grp": df["mod_est"].to_numpy(str),
             "snr": 10 ** (df["snr_db"].to_numpy(float) / 10)}
 
 
 # ----------------------------------------------------------- baseline
 def nc_score(D, tr, i, gate):
-    """Nearest centroid of analysis_classify.py on the enrolled set.
-    Returns (acceptance score = -distance, predicted sensor)."""
-    m = (tr & (D["proto"] == D["proto"][i])) if gate else tr
-    if not m.any():
+    """Nearest centroid on the enrolled set -> (score = -distance, sensor)."""
+    if not tr.any():
         return -np.inf, None
-    nc = AC.NearestCentroid().fit(D["X"][m], D["y"][m])
+    nc = AC.NearestCentroid().fit(D["X"][tr], D["y"][tr])
     d = nc.distances(D["X"][i][None])[0]
-    j = d.argmin()
-    return -d[j], nc.classes[j]
+    if gate:
+        d = np.where([AC.family(c) == D["proto"][i] for c in nc.classes], d, np.inf)
+    j = int(np.argmin(d))
+    return (-d[j], nc.classes[j]) if np.isfinite(d[j]) else (-np.inf, None)
 
 
 # ----------------------------------------------------------- alternatives
@@ -102,8 +74,8 @@ class Fold:
         sd = X.std(0)
         sd[sd == 0] = 1
         self.sd = sd
-        # pooled within-sensor variance per modulation group, and the constant
-        # c of an SNR noise model var = c / snr (Cramer-Rao-like scaling)
+        # pooled within-sensor variance per modulation, and the constant c of
+        # an SNR noise model var = c / snr (Cramer-Rao-like scaling)
         self.var, self.c = {}, {}
         for grp in ("FSK", "ASK"):
             r2, rs, w = np.zeros(2), np.zeros(2), 0
@@ -120,10 +92,9 @@ class Fold:
         for grp, other in (("FSK", "ASK"), ("ASK", "FSK")):
             if self.var[grp] is None:
                 self.var[grp], self.c[grp] = self.var[other], self.c[other]
-        if self.var["FSK"] is None:                 # no repeated sensor at all
+        if self.var["FSK"] is None:
             for grp in ("FSK", "ASK"):
                 self.var[grp], self.c[grp] = np.full(2, FLOOR), np.full(2, FLOOR)
-        # uncertainty of each centroid (mean of n bursts)
         self.cvar_hom = np.array([self.var[cg] / n for cg, n in zip(self.cg, self.n)])
         self.cvar_snr = np.array([
             np.mean([np.maximum(self.c[cg] / q, FLOOR) for q in snr[y == c]], 0) / n
@@ -132,7 +103,7 @@ class Fold:
 
     def _fit_evm(self, tail=10):
         """Per sensor, a Weibull fitted to the half-distances to the closest
-        bursts of OTHER sensors (Rudd et al.'s margin distribution)."""
+        bursts of other sensors (Rudd et al.'s margin distribution)."""
         out = []
         for k in range(len(self.cls)):
             neg = (self.y != self.cls[k]) & (self.g == self.cg[k])
@@ -152,10 +123,10 @@ class Fold:
 
 
 def alt_scores(D, f, i, gate):
-    """Acceptance score (higher = more likely a known sensor) and predicted
-    sensor for every alternative model."""
+    """Acceptance score (higher = more likely known) and predicted sensor for
+    every alternative model."""
     x, grp, snr = D["X"][i], D["grp"][i], D["snr"][i]
-    k = (np.where(f.cp == D["proto"][i])[0] if gate else np.arange(len(f.cls)))
+    k = np.where(f.cp == D["proto"][i])[0] if gate else np.arange(len(f.cls))
     if len(k) == 0:
         return {m: (-np.inf, None) for m in ALTERNATIVES}
     out = {}
@@ -173,14 +144,11 @@ def alt_scores(D, f, i, gate):
         if not snr_aware:
             out["OSNN (Mahalanobis)"] = (
                 -np.sqrt(d2[o[0]] / d2[o[1]]) if len(o) > 1 else 0.0, f.cls[k[o[0]]])
-        # likelihood ratio: this sensor vs. a random enrolled-population sensor
-        # (KDE of the enrolled means, Scott bandwidth, plus measurement noise)
         logn = -0.5 * d2 - 0.5 * np.log(2 * np.pi * S).sum(1)
         mus = f.mu[k]
         H = (len(k) ** (-1 / 6) * (mus.std(0) if len(k) > 1 else np.full(2, 1e3))) ** 2
         Sb = S + H
-        lb = (-0.5 * (((x - mus) ** 2) / Sb).sum(1)
-              - 0.5 * np.log(2 * np.pi * Sb).sum(1))
+        lb = (-0.5 * (((x - mus) ** 2) / Sb).sum(1) - 0.5 * np.log(2 * np.pi * Sb).sum(1))
         j = np.argmax(logn)
         out["Likelihood ratio" + tag] = (
             logn[j] - (np.logaddexp.reduce(lb) - np.log(len(k))), f.cls[k[j]])
@@ -223,57 +191,80 @@ def run(D, protocol, gate, alternatives=True):
     else:
         count = {u: (y == u).sum() for u in set(y)}
         for i in range(len(y)):
-            if count[y[i]] >= 2:                        # known: leave this burst out
+            if count[y[i]] >= 2:
                 tr = np.ones(len(y), bool)
                 tr[i] = False
                 add(tr, i, True)
-            add(y != y[i], i, False)                    # stranger: whole sensor out
+            add(y != y[i], i, False)
     return T
 
 
-def metrics(trials):
-    """Open-set EER, TPIR at 5%/10% of strangers accepted, closed-set accuracy,
-    and the TPIR-vs-FPIR curve."""
-    kn = np.array([s for _, k, s, _ in trials if k])
-    kc = np.array([c for _, k, _, c in trials if k])
-    un = np.array([s for _, k, s, _ in trials if not k])
+def _rates(kn, kc, un):
     th = np.unique(np.r_[kn, un, np.inf, -np.inf])
     tpir = np.array([np.mean((kn >= h) & kc) for h in th])
     fpir = np.array([np.mean(un >= h) for h in th])
     e = np.argmin(np.abs((1 - tpir) - fpir))
-    return {"eer": ((1 - tpir[e]) + fpir[e]) / 2,
-            "tpir5": tpir[fpir <= 0.05].max(), "tpir10": tpir[fpir <= 0.10].max(),
-            "closed": kc.mean(), "n_known": len(kn), "n_new": len(un),
-            "fpir": fpir, "tpir": tpir}
+    return ((1 - tpir[e]) + fpir[e]) / 2, tpir[fpir <= 0.05].max(), tpir, fpir
 
 
-def evaluate(D=None, alternatives=True):
+def metrics(trials, boot=1000, seed=2):
+    """Open-set EER, TPIR@5 %, closed-set accuracy, bootstrap intervals over
+    sensors, and the TPIR-vs-FPIR curve."""
+    lab = np.array([t[0] for t in trials])
+    known = np.array([t[1] for t in trials], bool)
+    score = np.array([t[2] for t in trials], float)
+    corr = np.array([t[3] for t in trials], bool)
+    eer, tpir5, tpir, fpir = _rates(score[known], corr[known], score[~known])
+    out = {"eer": float(eer), "tpir5": float(tpir5), "closed": float(corr[known].mean()),
+           "n_known": int(known.sum()), "n_new": int((~known).sum()),
+           "known_sensors": int(len(np.unique(lab[known]))), "fpir": fpir, "tpir": tpir,
+           "eer_ci": [np.nan, np.nan], "tpir5_ci": [np.nan, np.nan]}
+    if boot == 0:
+        return out
+    rng = np.random.default_rng(seed)
+    ks, us = np.unique(lab[known]), np.unique(lab[~known])
+    kidx = {s: np.where(known & (lab == s))[0] for s in ks}
+    uidx = {s: np.where(~known & (lab == s))[0] for s in us}
+    be, bt = [], []
+    for _ in range(boot):
+        ki = np.concatenate([kidx[s] for s in rng.choice(ks, len(ks))])
+        ui = np.concatenate([uidx[s] for s in rng.choice(us, len(us))])
+        e, t5, _, _ = _rates(score[ki], corr[ki], score[ui])
+        be.append(e)
+        bt.append(t5)
+    ci = lambda v: [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))]
+    out.update(eer_ci=ci(be), tpir5_ci=ci(bt))
+    return out
+
+
+def evaluate(D=None, alternatives=True, boot=1000):
     """{(protocol, gate): {model: metrics}} plus the raw trials."""
     D = load() if D is None else D
     res, raw = {}, {}
     for protocol, gate in PROTOCOLS:
         T = run(D, protocol, gate, alternatives)
         raw[(protocol, gate)] = T
-        res[(protocol, gate)] = {m: metrics(t) for m, t in T.items()}
+        res[(protocol, gate)] = {m: metrics(t, boot=boot if m == BASELINE else 0)
+                                 for m, t in T.items()}
     return res, raw
 
 
 def per_sensor(raw):
-    """Across days, flat: for each known sensor, the share of strangers that
-    land closer to some enrolled sensor than it lands to its own centroid."""
+    """Across days, flat: per known sensor, the share of unknown bursts closer to an
+    enrolled sensor than its own bursts are to its centroid.
+    """
     t = raw[("across days", False)][BASELINE]
     strangers = np.array([-s for _, k, s, _ in t if not k])
     rows = []
     for lab in sorted({lab for lab, k, _, _ in t if k}):
         d = np.array([-s for l, k, s, _ in t if l == lab and k])
         ok = sum(c for l, k, _, c in t if l == lab and k)
-        rows.append((lab, len(d), ok, np.median(d),
-                     np.mean(strangers <= np.median(d))))
+        rows.append((lab, len(d), ok, float(np.median(d)),
+                     float(np.mean(strangers <= np.median(d)))))
     return rows
 
 
 # ----------------------------------------------------------- simulation
-# the Monte Carlo is shared with the closed set, see analysis_collision.py
 from analysis_collision import simulate, print_simulation, plot_simulation  # noqa: E402,F401
 
 
@@ -281,23 +272,25 @@ from analysis_collision import simulate, print_simulation, plot_simulation  # no
 def print_results(res):
     for (protocol, gate), r in res.items():
         b = r[BASELINE]
-        print(f"\n{protocol}, {'gated' if gate else 'flat'}: "
-              f"{b['n_known']} known / {b['n_new']} strangers")
-        print(f"  {'model':28s} {'EER':>6s} {'TPIR@5%':>8s} {'TPIR@10%':>9s} {'closed':>7s}")
+        print(f"\n{protocol}, {'gated' if gate else 'flat'}: {b['n_known']} known bursts "
+              f"({b['known_sensors']} sensors) / {b['n_new']} unknown")
+        print(f"  {'model':28s} {'EER':>6s} {'TPIR@5%':>8s} {'closed':>7s}")
         for m, v in r.items():
-            print(f"  {m:28s} {v['eer']*100:5.1f}% {v['tpir5']*100:7.1f}% "
-                  f"{v['tpir10']*100:8.1f}% {v['closed']*100:6.1f}%")
+            ci = (f"  EER CI {v['eer_ci'][0] * 100:4.1f}-{v['eer_ci'][1] * 100:4.1f}%, "
+                  f"TPIR CI {v['tpir5_ci'][0] * 100:4.1f}-{v['tpir5_ci'][1] * 100:5.1f}%"
+                  if m == BASELINE else "")
+            print(f"  {m:28s} {v['eer'] * 100:5.1f}% {v['tpir5'] * 100:7.1f}% "
+                  f"{v['closed'] * 100:6.1f}%{ci}")
 
 
 def print_per_sensor(rows):
     print("\nacross days, flat - per known sensor:")
     for lab, n, ok, d, frac in rows:
         print(f"  {lab:24s} {ok}/{n} correct, median distance {d:.4f}, "
-              f"strangers closer {frac*100:3.0f}%")
+              f"unknown bursts closer {frac * 100:3.0f}%")
 
 
-COLORS = {"same day": "#257de0", "across days": "#f47230",
-          "single": "#666666", "car": "#00b894"}
+COLORS = {"within session": "#257de0", "across days": "#f47230"}
 
 
 def plot_measured(ax, res):
@@ -306,17 +299,23 @@ def plot_measured(ax, res):
         b = r[BASELINE]
         ax.step(b["fpir"] * 100, b["tpir"] * 100, where="post",
                 color=COLORS[protocol], ls="--" if gate else "-",
-                label=f"{protocol}, {'gated' if gate else 'flat'}: "
-                      f"{b['eer']*100:.0f}%")
+                label=f"{protocol}, {'gated' if gate else 'flat'}: {b['eer'] * 100:.0f}%")
     ax.set(xlabel="unknown accepted [%]", ylabel="known identified [%]",
            xlim=(0, 100), ylim=(0, 100))
     ax.legend(loc="lower right", title="open set EER", handlelength=1.6)
 
 
 def main():
-    res, raw = evaluate()
+    D = load()
+    res, raw = evaluate(D)
     print_results(res)
     print_per_sensor(per_sensor(raw))
+    print("\nsensitivity (live-only labels accepted):")
+    r2, _ = evaluate(load(label_col="label_live"), alternatives=False, boot=300)
+    for k, r in r2.items():
+        b = r[BASELINE]
+        print(f"  {k[0]:14s} {'gated' if k[1] else 'flat ':5s} EER {b['eer'] * 100:5.1f}%  "
+              f"TPIR@5% {b['tpir5'] * 100:5.1f}%  ({b['n_known']} known / {b['n_new']} new)")
     sim = simulate()
     print_simulation(sim)
 
@@ -327,9 +326,9 @@ def main():
     plot_measured(a1, res)
     a1.set_title("measured: nearest centroid + rejection threshold")
     a1.grid(alpha=0.3)
-    plot_simulation(a2, sim, "open", colors=(COLORS["single"], COLORS["car"]))
-    a2.set_title("simulated: single wheel vs whole car")
-    a2.legend(loc="center right")
+    plot_simulation(a2, sim, "open")
+    a2.set_title("simulated: wheels heard per passage")
+    a2.legend(loc="lower right", fontsize=7)
     a2.grid(alpha=0.3, which="both")
     fig.tight_layout()
     out = os.path.join(REPO, "results", "analysis", "openset.png")

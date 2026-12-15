@@ -1,23 +1,11 @@
 #!/usr/bin/env python3
 """
-Redo the whole analysis from the raw Pi mirror in one go.
+Run rf_dna.py on every session in results/tpms_data and write results/analysis:
+sessions.md/.csv, per-session and combined (all/) features, summaries and
+plots, and cross_session.txt.
 
-  python3 run_analysis.py                    # results/tpms_data -> results/analysis
+  python3 run_analysis.py
   python3 run_analysis.py --mine <id1>,<id2>   # mark known sensor IDs
-
-Layout (raw data is never written to):
-  results/tpms_data/          rsync mirror of the Pi's ~/tpms_data
-  results/analysis/
-      sessions.md / .csv      one row per session: real time, duration, power,
-                              calibration, bursts, sensors, own car seen?
-      <session>/features.csv  per-session features
-      <session>/rf_dna.png    per-session plot
-      <session>/analyze.txt   per-session separability report
-      all/                    the same over every session combined
-      cross_session.txt       sensors heard in more than one session
-
-Copy new data from the Pi with:
-  rsync -av <user>@<pi>:~/tpms_data/ results/tpms_data/
 """
 import argparse
 import csv
@@ -177,20 +165,30 @@ def main():
         print("\nALL SESSIONS: " + next((l for l in txt.splitlines()
                                          if l.startswith("separability")), "n/a"))
 
-    # ---- cross-session sensors (the 'recognise it later' test)
-    seen = defaultdict(list)
-    for info in infos:
-        for k, n in info["_sensors"].items():
-            seen[k].append(f"{info['session']}({n})")
-    multi = {k: v for k, v in seen.items() if len(v) > 1}
+    # ---- sensors labelled in more than one session
+    def by_session(col):
+        seen = defaultdict(lambda: defaultdict(int))
+        for r in combined:
+            if r.get(col):
+                seen[r[col]][r["file"].split("/")[0]] += 1
+        return {k: v for k, v in seen.items() if len(v) > 1}
+    multi, multi_live = by_session("label"), by_session("label_live")
     with open(os.path.join(a.out, "cross_session.txt"), "w") as f:
-        f.write("Sensors heard in more than one session (needed to test whether "
-                "a fingerprint is recognised later):\n")
+        f.write("Sensors with replay-verified bursts in more than one session "
+                "(the across-day test):\n")
         for k, v in sorted(multi.items()):
-            f.write(f"  {k}: {', '.join(v)}\n")
+            f.write(f"  {k}: " + ", ".join(f"{s}({n})" for s, n in sorted(v.items())) + "\n")
         if not multi:
-            f.write("  none yet\n")
-    print(f"cross-session sensors: {len(multi)}")
+            f.write("  none\n")
+        extra = sorted(set(multi_live) - set(multi))
+        if extra:
+            f.write("\nAlso in more than one session if live-only labels are "
+                    "accepted (sensitivity analysis):\n")
+            for k in extra:
+                f.write(f"  {k}: " + ", ".join(f"{s}({n})" for s, n in
+                                               sorted(multi_live[k].items())) + "\n")
+    print(f"cross-session sensors: {len(multi)} (replay-verified), "
+          f"{len(multi_live)} with live-only labels")
 
     # ---- index
     cols = ["session", "real_start", "real_end", "minutes", "clock", "clean_stop",

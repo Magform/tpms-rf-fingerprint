@@ -1,45 +1,45 @@
 RX calibration: +1.975 ppm mean from 22 entries (spread 0.044 ppm, interpolated per burst)
-  seg_004/g001_433.92M_2048k.cs16  cfo=   -4710Hz dev= 35129Hz rise= 60.5us snr=  12dB  Ford:S001
-  seg_004/g002_433.92M_2048k.cs16  cfo=   -6875Hz dev= 34954Hz rise=  nanus snr=  13dB  Ford:S002
-  seg_004/g003_433.92M_2048k.cs16  cfo=   -6898Hz dev= 34935Hz rise= 16.1us snr=  14dB  Ford:S002
-  seg_004/g004_433.92M_2048k.cs16  cfo=   -6861Hz dev= 34932Hz rise= 16.6us snr=  14dB  Ford:S002
-  seg_008/g001_433.92M_2048k.cs16  cfo=  -12166Hz dev=  2999Hz rise=  3.9us snr=  24dB  Schrader-EG53MA4:S003
-  seg_008/g002_433.92M_2048k.cs16  cfo=  -12159Hz dev=  2999Hz rise=  2.4us snr=  25dB  
-  seg_008/g003_433.92M_2048k.cs16  cfo=  -12189Hz dev=  2982Hz rise=  1.5us snr=  23dB  
-  seg_008/g004_433.92M_2048k.cs16  cfo=  -12183Hz dev=  2995Hz rise=  1.5us snr=  23dB  
-  seg_008/g005_433.92M_2048k.cs16  cfo=   -1411Hz dev= 40324Hz rise=  5.4us snr=  17dB  
-  seg_008/g006_433.92M_2048k.cs16  cfo=   -1433Hz dev= 40353Hz rise=  2.0us snr=  21dB  
-  seg_008/g007_433.92M_2048k.cs16  cfo=   -1448Hz dev= 40355Hz rise=  3.4us snr=  22dB  
-  seg_008/g008_433.92M_2048k.cs16  cfo=   -5133Hz dev= 40495Hz rise=  2.9us snr=  18dB  
-  seg_008/g009_433.92M_2048k.cs16  cfo=   -5155Hz dev= 40547Hz rise=  9.3us snr=  15dB  
-  seg_008/g010_433.92M_2048k.cs16  cfo=    +364Hz dev= 40647Hz rise=  2.0us snr=  17dB  
-  seg_008/g011_433.92M_2048k.cs16  cfo=    +385Hz dev= 40673Hz rise=  5.9us snr=  16dB  
-  seg_008/g012_433.92M_2048k.cs16  cfo=    +353Hz dev= 40639Hz rise=  6.8us snr=  16dB  
-  seg_008/g013_433.92M_2048k.cs16  cfo=   -1945Hz dev= 40421Hz rise=  4.4us snr=  19dB  
-  seg_008/g014_433.92M_2048k.cs16  cfo=   -1934Hz dev= 40411Hz rise=  2.4us snr=  22dB  
-  seg_008/g015_433.92M_2048k.cs16  cfo=   -3925Hz dev= 40465Hz rise=  6.3us snr=  19dB  
-  seg_009/g001_433.92M_2048k.cs16  cfo=   +7083Hz dev= 36396Hz rise=  1.5us snr=  21dB  Hyundai-VDO:S009
-  seg_009/g002_433.92M_2048k.cs16  cfo=   +7074Hz dev= 36387Hz rise=  2.4us snr=  22dB  Hyundai-VDO:S009
-  seg_010/g001_433.92M_2048k.cs16  cfo=    -863Hz dev= 40467Hz rise=  2.4us snr=  24dB  Ford:S010
-  seg_010/g002_433.92M_2048k.cs16  cfo=    -869Hz dev= 40444Hz rise=  1.5us snr=  18dB  Ford:S010
-  seg_010/g003_433.92M_2048k.cs16  cfo=    -862Hz dev= 40454Hz rise=  3.4us snr=  19dB  Ford:S010
-  seg_010/g004_433.92M_2048k.cs16  cfo=   +2313Hz dev= 40621Hz rise= 20.5us snr=  14dB  Ford:S011
-  seg_010/g005_433.92M_2048k.cs16  cfo=   -3110Hz dev= 39269Hz rise=  2.0us snr=  23dB  Renault:S012
-  seg_011/g001_433.92M_2048k.cs16  cfo=   +2392Hz dev= 38503Hz rise=  2.9us snr=  22dB  Renault:S013
-  seg_014/g001_433.92M_2048k.cs16  cfo=   -3821Hz dev=     0Hz rise=  9.3us snr=  21dB  Schrader-EG53MA4:S014
-  seg_014/g002_433.92M_2048k.cs16  cfo=   -4158Hz dev=     0Hz rise=  6.3us snr=  18dB  Schrader-EG53MA4:S014
-  seg_014/g003_433.92M_2048k.cs16  cfo=   -4828Hz dev=     0Hz rise=  7.8us snr=  18dB  Schrader-EG53MA4:S014
-  seg_016/g001_433.92M_2048k.cs16  cfo=  +13702Hz dev= 35926Hz rise=  1.0us snr=  28dB  Hyundai-VDO:S015
-  seg_016/g002_433.92M_2048k.cs16  cfo=  +13682Hz dev= 35909Hz rise=  2.4us snr=  21dB  Hyundai-VDO:S015
-  seg_016/g003_433.92M_2048k.cs16  cfo=  +13104Hz dev= 35363Hz rise=  1.5us snr=  27dB  Hyundai-VDO:S016
-  seg_016/g004_433.92M_2048k.cs16  cfo=  +13130Hz dev= 35408Hz rise=  1.0us snr=  24dB  Hyundai-VDO:S016
-  seg_016/g005_433.92M_2048k.cs16  cfo=  +13138Hz dev= 35284Hz rise= 27.8us snr=  19dB  Hyundai-VDO:S016
-  seg_017/g001_433.92M_2048k.cs16  cfo=   +6171Hz dev=     0Hz rise=  2.0us snr=  23dB  Schrader:S017
-  seg_017/g002_433.92M_2048k.cs16  cfo=   +6172Hz dev=     0Hz rise=  1.5us snr=  19dB  Schrader:S017
-  seg_017/g003_433.92M_2048k.cs16  cfo=   +6299Hz dev=     0Hz rise=  7.3us snr=  17dB  Schrader:S017
-  seg_017/g004_433.92M_2048k.cs16  cfo=   +6197Hz dev=     0Hz rise=  2.4us snr=  23dB  Schrader:S017
-  seg_018/g001_433.92M_2048k.cs16  cfo=    +863Hz dev= 40672Hz rise=  3.9us snr=  22dB  Ford:S018
-  seg_018/g002_433.92M_2048k.cs16  cfo=    +888Hz dev= 40685Hz rise=  3.4us snr=  17dB  Ford:S018
-  seg_019/g001_433.92M_2048k.cs16  cfo=   +8671Hz dev= 34574Hz rise=  6.8us snr=  20dB  Citroen:S019
+  seg_004/g001_433.92M_2048k.cs16    cfo=   -4703Hz dev= 35414Hz chip= 19230.7Hz snr=  13dB data-aided 
+  seg_004/g002_433.92M_2048k.cs16    cfo=   -6815Hz dev= 35370Hz chip= 19230.6Hz snr=  13dB data-aided 
+  seg_004/g003_433.92M_2048k.cs16    cfo=   -6817Hz dev= 35347Hz chip= 19230.5Hz snr=  14dB data-aided 
+  seg_004/g004_433.92M_2048k.cs16    cfo=   -6816Hz dev= 35320Hz chip= 19230.7Hz snr=  14dB data-aided Ford:S002
+  seg_008/g001_433.92M_2048k.cs16    cfo=   -8573Hz dev=     0Hz chip=  8394.4Hz snr=  23dB ook-frame  Schrader-EG53MA4:S003
+  seg_008/g002_433.92M_2048k.cs16    cfo=   -8577Hz dev=     0Hz chip=  8395.8Hz snr=  24dB ook-frame  Schrader-EG53MA4:S003
+  seg_008/g003_433.92M_2048k.cs16    cfo=   -8584Hz dev=     0Hz chip=  8392.0Hz snr=  23dB ook-frame  Schrader-EG53MA4:S003
+  seg_008/g004_433.92M_2048k.cs16    cfo=   -8575Hz dev=     0Hz chip=  8394.9Hz snr=  23dB ook-frame  Schrader-EG53MA4:S003
+  seg_008/g005_433.92M_2048k.cs16    cfo=   -1325Hz dev= 41177Hz chip= 19191.6Hz snr=  17dB data-aided Ford:S004
+  seg_008/g006_433.92M_2048k.cs16    cfo=   -1328Hz dev= 41158Hz chip= 19198.1Hz snr=  21dB data-aided 
+  seg_008/g007_433.92M_2048k.cs16    cfo=   -1333Hz dev= 41090Hz chip= 19187.9Hz snr=  21dB data-aided Ford:S004
+  seg_008/g008_433.92M_2048k.cs16    cfo=   -5101Hz dev= 41139Hz chip= 19256.1Hz snr=  18dB data-aided Ford:S005
+  seg_008/g009_433.92M_2048k.cs16    cfo=   -5103Hz dev= 41255Hz chip= 19230.7Hz snr=  16dB data-aided 
+  seg_008/g010_433.92M_2048k.cs16    cfo=    +388Hz dev= 41082Hz chip= 19165.7Hz snr=  17dB data-aided Ford:S006
+  seg_008/g011_433.92M_2048k.cs16    cfo=    +377Hz dev= 41219Hz chip= 19154.8Hz snr=  16dB data-aided Ford:S006
+  seg_008/g012_433.92M_2048k.cs16    cfo=    +387Hz dev= 41248Hz chip= 19167.9Hz snr=  16dB data-aided 
+  seg_008/g013_433.92M_2048k.cs16    cfo=   -2004Hz dev= 41323Hz chip= 19170.2Hz snr=  20dB data-aided Ford:S007
+  seg_008/g014_433.92M_2048k.cs16    cfo=   -2011Hz dev= 41328Hz chip= 19167.3Hz snr=  22dB data-aided Ford:S007
+  seg_008/g015_433.92M_2048k.cs16    cfo=   -4051Hz dev= 41254Hz chip= 19169.7Hz snr=  19dB data-aided Ford:S008
+  seg_009/g001_433.92M_2048k.cs16    cfo=   +7109Hz dev= 37349Hz chip= 19132.5Hz snr=  21dB data-aided Hyundai-VDO:S009
+  seg_009/g002_433.92M_2048k.cs16    cfo=   +7145Hz dev= 37381Hz chip= 19132.0Hz snr=  22dB data-aided Hyundai-VDO:S009
+  seg_010/g001_433.92M_2048k.cs16    cfo=    -861Hz dev= 41511Hz chip= 19136.3Hz snr=  24dB data-aided Ford:S010
+  seg_010/g002_433.92M_2048k.cs16    cfo=    -883Hz dev= 41493Hz chip= 19151.0Hz snr=  19dB data-aided Ford:S010
+  seg_010/g003_433.92M_2048k.cs16    cfo=    -889Hz dev= 41480Hz chip= 19133.3Hz snr=  19dB data-aided Ford:S010
+  seg_010/g004_433.92M_2048k.cs16    cfo=   +2201Hz dev= 41444Hz chip= 19202.9Hz snr=  14dB data-aided 
+  seg_010/g005_433.92M_2048k.cs16    cfo=   -3082Hz dev= 39675Hz chip= 19190.4Hz snr=  23dB data-aided Renault:S012
+  seg_011/g001_433.92M_2048k.cs16    cfo=   +2309Hz dev= 39202Hz chip= 19459.3Hz snr=  22dB data-aided Renault:S013
+  seg_014/g001_433.92M_2048k.cs16    cfo=   -7077Hz dev=     0Hz chip=  8386.7Hz snr=  20dB ook-frame  Schrader-EG53MA4:S014
+  seg_014/g002_433.92M_2048k.cs16    cfo=   -7090Hz dev=     0Hz chip=  8388.0Hz snr=  18dB ook-frame  Schrader-EG53MA4:S014
+  seg_014/g003_433.92M_2048k.cs16    cfo=   -7083Hz dev=     0Hz chip=  8388.6Hz snr=  17dB ook-frame  Schrader-EG53MA4:S014
+  seg_016/g001_433.92M_2048k.cs16    cfo=  +13831Hz dev= 36860Hz chip= 19129.3Hz snr=  28dB data-aided Hyundai-VDO:S015
+  seg_016/g002_433.92M_2048k.cs16    cfo=  +13824Hz dev= 36908Hz chip= 19129.2Hz snr=  22dB data-aided Hyundai-VDO:S015
+  seg_016/g003_433.92M_2048k.cs16    cfo=  +12935Hz dev= 35873Hz chip= 19132.3Hz snr=  27dB data-aided Hyundai-VDO:S016
+  seg_016/g004_433.92M_2048k.cs16    cfo=  +13042Hz dev= 35721Hz chip= 19133.8Hz snr=  24dB data-aided Hyundai-VDO:S016
+  seg_016/g005_433.92M_2048k.cs16    cfo=  +12930Hz dev= 35668Hz chip= 19134.1Hz snr=  20dB data-aided Hyundai-VDO:S016
+  seg_017/g001_433.92M_2048k.cs16    cfo=   +7571Hz dev=     0Hz chip=  8167.7Hz snr=  23dB ook-frame  Schrader:S017
+  seg_017/g002_433.92M_2048k.cs16    cfo=   +7571Hz dev=     0Hz chip=  8169.0Hz snr=  20dB ook-frame  Schrader:S017
+  seg_017/g003_433.92M_2048k.cs16    cfo=   +7573Hz dev=     0Hz chip=  8165.8Hz snr=  19dB ook-frame  Schrader:S017
+  seg_017/g004_433.92M_2048k.cs16    cfo=   +7568Hz dev=     0Hz chip=  8166.1Hz snr=  22dB ook-frame  Schrader:S017
+  seg_018/g001_433.92M_2048k.cs16    cfo=    +819Hz dev= 41390Hz chip= 19119.1Hz snr=  22dB data-aided Ford:S018
+  seg_018/g002_433.92M_2048k.cs16    cfo=    +832Hz dev= 41265Hz chip= 19122.5Hz snr=  17dB data-aided Ford:S018
+  seg_019/g001_433.92M_2048k.cs16    cfo=   +8777Hz dev= 34969Hz chip= 19233.0Hz snr=  20dB data-aided Citroen:S019
 
 wrote 42 feature rows -> results/analysis/session_20261114_171905/features.csv
