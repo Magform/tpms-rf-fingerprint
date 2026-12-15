@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Set up a Raspberry Pi 5 (Raspberry Pi OS 64-bit) as a headless TPMS
-# capture box: USRP B200 + rtl_433 + LTE receiver calibration, run by systemd.
+# Sets up a Raspberry Pi 5 (Raspberry Pi OS 64-bit) as a TPMS capture box
+# without a screen, with the USRP B200, rtl_433 and the LTE receiver
+# calibration run by systemd. Copy the project folder to the Pi and run it from
+# inside the folder.
 #
-#   copy the whole project folder to the Pi, then from inside it:
-#     sudo ./pi/setup.sh                    # install + enable at boot
-#     sudo ./pi/setup.sh --start            # ... and start now
-#     sudo ./pi/setup.sh --usb-max-current  # also allow 1.6 A on USB (ONLY
-#                                           # with a real 5 V / 5 A supply)
+#     sudo ./pi/setup.sh                    # install and enable at boot
+#     sudo ./pi/setup.sh --start            # also start now
+#     sudo ./pi/setup.sh --usb-max-current  # also allow 1.6 A on USB (only
+#                                           # with a 5 V / 5 A supply)
 #     sudo ./pi/setup.sh --data-dir /mnt/ssd/tpms_data
 #
-# Safe to re-run: keeps an existing /etc/default/tpms-capture.
+# Running it again keeps an existing /etc/default/tpms-capture.
 set -euo pipefail
 
 START=0; USB_MAX=0; DATA_DIR=""
@@ -40,8 +41,8 @@ apt-get install -y soapysdr-module-uhd || apt-get install -y soapysdr0.8-module-
 apt-get install -y rtl-433 || echo "no rtl-433 package: will build it below"
 
 say "B200 firmware/FPGA images"
-# Some UHD builds (e.g. Debian's) report no images dir, so pin one with
-# UHD_IMAGES_DIR - UHD always checks that variable first.
+# Some UHD builds, such as the Debian one, report no images folder, so
+# UHD_IMAGES_DIR sets one. UHD checks that variable first.
 IMG_DIR=/usr/share/uhd/images
 install -d "$IMG_DIR"
 export UHD_IMAGES_DIR="$IMG_DIR"
@@ -74,7 +75,7 @@ if [ -z "$have" ] || [ "$(printf '%s\n%s\n' "$WANT_RTL433" "$have" | sort -V | h
     cmake -S "$tmp/rtl_433" -B "$tmp/build" -DENABLE_SOAPYSDR=ON \
         -DCMAKE_BUILD_TYPE=Release
     make -C "$tmp/build" -j"$(nproc)"
-    make -C "$tmp/build" install          # -> /usr/local/bin (ahead in PATH)
+    make -C "$tmp/build" install          # to /usr/local/bin, first in PATH
     rm -rf "$tmp"
     hash -r
     rtl_433 -V 2>&1 | head -1

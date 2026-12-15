@@ -11,9 +11,9 @@ single band we use the previous calibration as a prior, or accept the result
 only if one alias lies within +/-3 ppm. The PSS only confirms that a
 frequency carries LTE.
 
-  python lte_cal.py scan                       # find LTE carriers (cached)
-  python lte_cal.py auto -c capture_dir        # measure + append rx_cal.json
-  python lte_cal.py measure --freq 806e6       # raw measurement, one carrier
+  python3 lte_cal.py scan                      # find the LTE carriers and cache them
+  python3 lte_cal.py auto -c capture_dir       # measure and append to rx_cal.json
+  python3 lte_cal.py measure --freq 806e6      # raw measurement of one carrier
 
 Calibrate while parked (Doppler at 50 km/h and 800 MHz is ~0.05 ppm).
 """
@@ -25,7 +25,7 @@ import time
 
 import numpy as np
 
-# EU LTE FDD downlink bands [MHz]; centres are on the 100 kHz raster.
+# EU LTE FDD downlink bands [MHz], with centres on the 100 kHz raster.
 BANDS = {
     20: (791.0, 821.0),
     8: (925.0, 960.0),
@@ -34,26 +34,26 @@ BANDS = {
     7: (2620.0, 2690.0),
 }
 DEFAULT_BANDS = "20,3,1,7,8"
-MCR = 30.72e6                 # master clock: exact LTE rates by even decimation
+MCR = 30.72e6                 # master clock, exact LTE rates by even decimation
 FS_SCAN = 7.68e6              # wide capture for scanning (decim 4)
 FS_MEAS = 1.92e6              # 128-pt LTE OFDM rate (decim 16)
 N_FFT = 128                   # OFDM symbol length at 1.92 MS/s
 PSS_PERIOD = 9600             # 5 ms at 1.92 MS/s
-PSS_THRESHOLD = 12.0          # folded peak / median; noise gives ~3-5
+PSS_THRESHOLD = 12.0          # folded peak / median, noise gives about 3-5
 ALIAS_HZ = 5000.0             # 15 kHz subcarrier x 100 kHz raster ambiguity
 PLAUSIBLE_PPM = 3.0           # B200 TCXO spec +/-2 ppm, plus margin
-LTE_TOL_PPM = 0.06            # eNodeB accuracy + our noise
-MAX_SIGMA_PPM = 0.03          # quality gate: noisier measurements are ignored
+LTE_TOL_PPM = 0.06            # eNodeB accuracy and our noise
+MAX_SIGMA_PPM = 0.03          # noisier measurements are ignored
 DEFAULT_CACHE = os.path.expanduser("~/.cache/tpms/lte_carriers.json")
 CAL_FILE = "rx_cal.json"
 
-# normal-CP slot at 1.92 MS/s: symbol 0 = 10 CP + 128, symbols 1-6 = 9 + 128
+# normal-CP slot at 1.92 MS/s, symbol 0 = 10 CP + 128, symbols 1-6 = 9 + 128
 SLOT = 960
 SYM_STARTS = [0] + [138 + 137 * (i - 1) for i in range(1, 7)]
 SYM_CP = [10] + [9] * 6
 
 
-# ------------------------------------------------------------------ DSP
+# Signal processing
 def pss_templates():
     """Time-domain PSS (N_ID_2 = 0,1,2 -> ZC roots 25, 29, 34), 128 samples."""
     out = []
@@ -99,7 +99,7 @@ def cp_timed(y, fs=FS_MEAS):
     M = m[:K * SLOT].reshape(K, SLOT).sum(0)      # coherent fold (eps constant)
     tmpl = np.zeros(SLOT)
     tmpl[CP_IDX] = 1.0
-    # circular correlation of |M| with the CP layout -> slot start
+    # circular correlation of |M| with the CP layout gives the slot start
     score = np.real(np.fft.ifft(np.fft.fft(np.abs(M)) *
                                 np.conj(np.fft.fft(tmpl))))
     s0 = int(np.argmax(score))
@@ -108,8 +108,8 @@ def cp_timed(y, fs=FS_MEAS):
 
 
 def pss_metric(y, fs=FS_MEAS):
-    """PSS correlation folded over the 5 ms period: (metric, N_ID_2).
-    Noise-only gives ~3-5, LTE gives tens to thousands."""
+    """(metric, N_ID_2) of the PSS correlation folded over the 5 ms period.
+    Noise gives about 3-5, LTE tens to thousands."""
     L = len(y)
     K = L // PSS_PERIOD
     if K < 2:
@@ -129,7 +129,7 @@ def pss_metric(y, fs=FS_MEAS):
 
 def subband(X, fs, offset):
     """From the FFT X of a wide capture, extract the FS_MEAS-wide band centred
-    `offset` Hz away as a baseband signal at FS_MEAS (ideal shift+decimate)."""
+    `offset` Hz away as a baseband signal at FS_MEAS (ideal shift and decimation)."""
     N = len(X)
     bw = int(round(FS_MEAS / fs * N))
     c = int(round(offset / fs * N))
@@ -137,7 +137,7 @@ def subband(X, fs, offset):
     return np.fft.ifft(np.fft.ifftshift(X[idx])) * (bw / N)
 
 
-# ------------------------------------------------------------------ ambiguity
+# Alias ambiguity
 def candidates(raw, lo=-12.0, hi=12.0):
     """All receiver-error values [ppm] compatible with one raw measurement."""
     f, a, eps = raw["freq"], raw["tuned"], raw["eps_hz"]
@@ -153,8 +153,8 @@ def candidates(raw, lo=-12.0, hi=12.0):
 def resolve(raws, prior=None):
     """Combine raw measurements into one receiver error.
 
-    Returns dict(ppm, ppm_sigma, used, how) or None if ambiguous. `used`
-    indexes into `raws`; measurements failing the quality gate are ignored.
+    Returns dict(ppm, ppm_sigma, used, how), or None if it stays ambiguous.
+    `used` indexes into `raws`, and measurements above MAX_SIGMA_PPM are ignored.
     """
     good = [i for i, r in enumerate(raws) if sigma_ppm(r) <= MAX_SIGMA_PPM]
     if not good:
@@ -189,13 +189,13 @@ def _resolve(raws, prior):
         sig = max(float(1 / np.sqrt(np.sum(w))), spread / 2)
         return ppm, sig, use
 
-    # distinct carriers (>=50 MHz apart) actually break the alias ambiguity
+    # only carriers at least 50 MHz apart break the alias ambiguity
     def n_distinct(use):
         fs = sorted(raws[i]["freq"] for i in use)
         return 1 + sum(1 for a, b in zip(fs, fs[1:]) if b - a > 50e6)
 
     best = score.max()
-    regions = []                                   # contiguous best-score runs
+    regions = []                                   # runs of the best score
     idx = np.where(score == best)[0]
     for run in np.split(idx, np.where(np.diff(idx) > 1)[0] + 1):
         regions.append(float(grid[run].mean()))
@@ -204,14 +204,14 @@ def _resolve(raws, prior):
         if n_distinct(use) >= 2:
             return {"ppm": ppm, "ppm_sigma": sig, "used": use,
                     "how": f"multi-band consistent ({len(use)} carriers)"}
-    # fall back: prior from the last good calibration
+    # otherwise the last good calibration serves as a prior
     if prior is not None:
         near = [e for e in regions if abs(e - prior) <= 0.7]
         if len(near) == 1:
             ppm, sig, use = pick(near[0])
             return {"ppm": ppm, "ppm_sigma": sig, "used": use,
                     "how": f"nearest alias to previous {prior:+.2f} ppm"}
-    # last resort: a single alias inside the plausible TCXO window
+    # finally accept a single alias inside the TCXO tolerance
     inside = [e for e in regions if abs(e) <= PLAUSIBLE_PPM]
     if len(inside) == 1:
         ppm, sig, use = pick(inside[0])
@@ -220,7 +220,7 @@ def _resolve(raws, prior):
     return None
 
 
-# ------------------------------------------------------------------ radio
+# Radio
 class Radio:
     def __init__(self, antenna="RX2", gain=50, device="type=b200"):
         import uhd
@@ -247,7 +247,7 @@ class Radio:
             if self.u.get_rx_sensor("lo_locked", 0).to_bool():
                 break
             time.sleep(0.005)
-        return self.u.get_rx_freq(0)              # actual (coerced) frequency
+        return self.u.get_rx_freq(0)              # frequency actually tuned
 
     def grab(self, rate, n, settle=0.01):
         self._stream(rate)
@@ -289,7 +289,7 @@ class Radio:
             return ""
 
 
-# ------------------------------------------------------------------ scan
+# Carrier scan
 def scan(radio, bands, verbose=True):
     """LTE carriers [{freq, metric, nid2, band}], best first, >= 1 MHz apart.
     A freq may be off by a 100 kHz alias; resolve() handles that.
@@ -342,12 +342,12 @@ def pick_carriers(carriers, n=4):
     return out[:n]
 
 
-# ------------------------------------------------------------------ measure
+# Measurement
 def measure_raw(radio, freq, secs=0.5, blocks=8):
     """Offset of one LTE carrier, modulo the 5 kHz alias grid."""
     actual = radio.tune(freq)
     n = int(FS_MEAS * secs)
-    for _ in range(4):                            # crude AGC: avoid clipping
+    for _ in range(4):                            # lower the gain until no clipping
         y = radio.grab(FS_MEAS, n)
         peak = float(np.max(np.abs(y)))
         if peak > 0.7 and radio.gain > 0:
@@ -361,14 +361,14 @@ def measure_raw(radio, freq, secs=0.5, blocks=8):
         raise RuntimeError(f"no LTE at {freq/1e6:.1f} MHz (PSS {mtr:.1f})")
     eps, _ = cp_timed(y)
     parts = [cp_timed(p)[0] for p in np.array_split(y, blocks)]
-    d = (np.array(parts) - eps + 7500) % 15000 - 7500     # unwrap vs eps
+    d = (np.array(parts) - eps + 7500) % 15000 - 7500     # unwrapped around eps
     sigma = float(np.std(d) / np.sqrt(blocks))
     return {"freq": float(freq), "tuned": float(actual), "eps_hz": eps,
             "eps_sigma_hz": sigma, "pss_metric": round(mtr, 1), "nid2": nid,
             "gain_db": radio.gain}
 
 
-# ------------------------------------------------------------------ storage
+# Storage
 def load_cache(path):
     try:
         return json.load(open(path))
@@ -392,23 +392,23 @@ def append_cal(capdir, entry):
     data["entries"].append(entry)
     tmp = p + ".tmp"
     json.dump(data, open(tmp, "w"), indent=2)
-    os.replace(tmp, p)                            # atomic: safe on power loss
+    os.replace(tmp, p)                            # atomic, survives a power loss
     return p
 
 
 def auto_calibrate(capdir=None, cache=DEFAULT_CACHE, bands=DEFAULT_BANDS,
                    antenna="RX2", gain=50, note="", verbose=True, radio=None):
-    """Measure the receiver error from LTE; append to <capdir>/rx_cal.json.
+    """Measure the receiver error from LTE and append it to <capdir>/rx_cal.json.
 
-    Uses cached carriers (fast), rescans when they don't answer or don't
-    resolve. Returns the entry, or None on failure.
+    Uses the cached carriers and scans again when they do not answer or do not
+    resolve. Returns the new entry, or None.
     """
     radio = radio or Radio(antenna=antenna, gain=gain)
     band_list = [int(b) for b in str(bands).split(",") if b.strip()]
     cached = load_cache(cache)
     prior = cached.get("last_ppm")
     if prior is not None and time.time() - cached.get("last_time", 0) > 90 * 86400:
-        prior = None                              # very old: don't trust as prior
+        prior = None                              # too old to serve as a prior
     result, raws = None, []
     for rescan in (False, True):
         carriers = (scan(radio, band_list, verbose) if rescan
@@ -428,7 +428,7 @@ def auto_calibrate(capdir=None, cache=DEFAULT_CACHE, bands=DEFAULT_BANDS,
             good_bands = {x["band"] for x in raws if sigma_ppm(x) <= MAX_SIGMA_PPM}
             n_good = sum(1 for x in raws if sigma_ppm(x) <= MAX_SIGMA_PPM)
             if len(good_bands) >= 2 and n_good >= 3:
-                break                             # enough to resolve + cross-check
+                break                             # enough to resolve and cross-check
         result = resolve(raws, prior)
         if result:
             break
@@ -457,7 +457,6 @@ def auto_calibrate(capdir=None, cache=DEFAULT_CACHE, bands=DEFAULT_BANDS,
     return entry
 
 
-# ------------------------------------------------------------------ CLI
 def main():
     ap = argparse.ArgumentParser(description="B200 ppm calibration from LTE",
                                  formatter_class=argparse.RawDescriptionHelpFormatter,

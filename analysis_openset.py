@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Open-set identification: nearest centroid with a rejection threshold, plus
-seven alternative scorers (Mahalanobis, likelihood ratio, OSNN, simplified
-EVM). Open-set EER and TPIR at 5 % of unknown bursts accepted, across days
-(LOSO) and within a session (LOBO), flat and gated, with bootstrap CIs over
-sensors.
+Open set identification with the nearest centroid and a rejection threshold,
+compared with seven other scorers (Mahalanobis, likelihood ratio, OSNN and a
+simplified EVM). Gives the open set EER and the TPIR with 5 % of the unknown
+bursts accepted, across days (LOSO) and within a session (LOBO), flat and gated,
+with bootstrap intervals over sensors.
 
   python3 analysis_openset.py      -> results/analysis/openset.png
 """
@@ -31,7 +31,6 @@ PROTOCOLS = [("across days", False), ("across days", True),
              ("within session", False), ("within session", True)]
 
 
-# ----------------------------------------------------------- data
 def load(path=FEATURES, label_col="label"):
     df = pd.read_csv(path)
     lab = df["label"].fillna("")
@@ -48,9 +47,8 @@ def load(path=FEATURES, label_col="label"):
             "snr": 10 ** (df["snr_db"].to_numpy(float) / 10)}
 
 
-# ----------------------------------------------------------- baseline
 def nc_score(D, tr, i, gate):
-    """Nearest centroid on the enrolled set -> (score = -distance, sensor)."""
+    """(score, sensor) of the nearest centroid of the enrolled set, score = -distance."""
     if not tr.any():
         return -np.inf, None
     nc = AC.NearestCentroid().fit(D["X"][tr], D["y"][tr])
@@ -61,7 +59,7 @@ def nc_score(D, tr, i, gate):
     return (-d[j], nc.classes[j]) if np.isfinite(d[j]) else (-np.inf, None)
 
 
-# ----------------------------------------------------------- alternatives
+# Alternative scorers
 class Fold:
     """Statistics of one training split, used by the alternative models."""
 
@@ -76,8 +74,8 @@ class Fold:
         sd = X.std(0)
         sd[sd == 0] = 1
         self.sd = sd
-        # pooled within-sensor variance per modulation, and the constant c of
-        # an SNR noise model var = c / snr (Cramer-Rao-like scaling)
+        # pooled variance within a sensor for each modulation, and the constant c
+        # of the noise model var = c / snr
         self.var, self.c = {}, {}
         for grp in ("FSK", "ASK"):
             r2, rs, w = np.zeros(X.shape[1]), np.zeros(X.shape[1]), 0
@@ -126,8 +124,7 @@ class Fold:
 
 
 def alt_scores(D, f, i, gate):
-    """Acceptance score (higher = more likely known) and predicted sensor for
-    every alternative model."""
+    """(score, sensor) of every alternative scorer, a higher score meaning known."""
     x, grp, snr = D["X"][i], D["grp"][i], D["snr"][i]
     k = np.where(f.cp == D["proto"][i])[0] if gate else np.arange(len(f.cls))
     if len(k) == 0:
@@ -169,9 +166,8 @@ def alt_scores(D, f, i, gate):
     return out
 
 
-# ----------------------------------------------------------- protocols
 def run(D, protocol, gate, alternatives=True):
-    """Trials of one protocol: {model: [(sensor, is_known, score, correct)]}"""
+    """Trials of one protocol as {model: [(sensor, is_known, score, correct)]}."""
     models = [BASELINE] + (ALTERNATIVES if alternatives else [])
     T = {m: [] for m in models}
     y = D["y"]
@@ -211,8 +207,8 @@ def _rates(kn, kc, un):
 
 
 def metrics(trials, boot=1000, seed=2):
-    """Open-set EER, TPIR@5 %, closed-set accuracy, bootstrap intervals over
-    sensors, and the TPIR-vs-FPIR curve."""
+    """Open set EER, TPIR at 5 %, closed set accuracy, their bootstrap intervals
+    over sensors and the TPIR against FPIR curve."""
     lab = np.array([t[0] for t in trials])
     known = np.array([t[1] for t in trials], bool)
     score = np.array([t[2] for t in trials], float)
@@ -253,9 +249,8 @@ def evaluate(D=None, alternatives=True, boot=1000):
 
 
 def per_sensor(raw):
-    """Across days, flat: per known sensor, the share of unknown bursts closer to an
-    enrolled sensor than its own bursts are to its centroid.
-    """
+    """Across days and flat, for every known sensor, the share of unknown bursts
+    closer to an enrolled sensor than its own bursts are to its centroid."""
     t = raw[("across days", False)][BASELINE]
     strangers = np.array([-s for _, k, s, _ in t if not k])
     rows = []
@@ -267,11 +262,6 @@ def per_sensor(raw):
     return rows
 
 
-# ----------------------------------------------------------- simulation
-from analysis_collision import simulate, print_simulation, plot_simulation  # noqa: E402,F401
-
-
-# ----------------------------------------------------------- report + plot
 def print_results(res):
     for (protocol, gate), r in res.items():
         b = r[BASELINE]
@@ -297,7 +287,7 @@ COLORS = {"within session": "#257de0", "across days": "#f47230"}
 
 
 def plot_measured(ax, res):
-    """TPIR vs FPIR of the nearest centroid + threshold, all four protocols."""
+    """TPIR against FPIR of the nearest centroid with a threshold, four protocols."""
     for (protocol, gate), r in res.items():
         b = r[BASELINE]
         ax.step(b["fpir"] * 100, b["tpir"] * 100, where="post",
@@ -319,20 +309,14 @@ def main():
         b = r[BASELINE]
         print(f"  {k[0]:14s} {'gated' if k[1] else 'flat ':5s} EER {b['eer'] * 100:5.1f}%  "
               f"TPIR@5% {b['tpir5'] * 100:5.1f}%  ({b['n_known']} known / {b['n_new']} new)")
-    sim = simulate()
-    print_simulation(sim)
 
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5))
-    plot_measured(a1, res)
-    a1.set_title("measured: nearest centroid + rejection threshold")
-    a1.grid(alpha=0.3)
-    plot_simulation(a2, sim, "open")
-    a2.set_title("simulated: wheels heard per passage")
-    a2.legend(loc="lower right", fontsize=7)
-    a2.grid(alpha=0.3, which="both")
+    fig, ax = plt.subplots(figsize=(7, 5))
+    plot_measured(ax, res)
+    ax.set_title("nearest centroid with a rejection threshold")
+    ax.grid(alpha=0.3)
     fig.tight_layout()
     out = os.path.join(REPO, "results", "analysis", "openset.png")
     fig.savefig(out, dpi=120)

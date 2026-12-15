@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-What one roadside receiver sees of a car: wheels heard per passage,
-candidate same-car pairs (same family, heard within 5 s) and their CFO gaps,
-CFO against reported temperature, and the 'moving' flag.
+What one receiver next to a road sees of the cars. Counts the wheels heard per
+passage, finds candidate pairs of wheels of one car (same family, heard within
+5 s) and their CFO gaps, and relates the CFO to the reported temperature.
 
   python3 analysis_cars.py      -> results/analysis/cars.json
 """
@@ -24,7 +24,7 @@ OUT = os.path.join(REPO, "results", "analysis", "cars.json")
 
 
 def packages():
-    """One live decode per package (same rules as rf_dna.pick_record)."""
+    """One live decode per package, chosen with rf_dna.pick_record."""
     rows = []
     for seg in glob.glob(os.path.join(DATA, "session_*", "seg_*")):
         sess = seg.split(os.sep)[-2]

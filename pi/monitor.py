@@ -1,21 +1,16 @@
 #!/usr/bin/env python3
 """
-Dead-simple phone monitor for the TPMS capture Pi. Pure standard library,
-no Flask, no pip. Serves one auto-refreshing status page.
+Status page of the capture Pi, to check it from a phone on the same network.
+Uses only the standard library.
 
   python3 pi/monitor.py                 # serves on http://<pi-ip>:8080
   TPMS_DATA_DIR=~/tpms_data PORT=8080 python3 pi/monitor.py
 
-On your phone (same Wi-Fi / the Pi's hotspot) open the URL it prints, e.g.
-  http://192.168.1.50:8080
-The page refreshes itself every few seconds. Shows: capture state, power /
-under-voltage, Pi + B200 temperature, decode count, sensors seen, last decode,
-last calibration, and the tail of the capture log.
-
-NOTE: no password - use only on a network you trust (home Wi-Fi / hotspot).
-Stop with Ctrl+C. To run it at boot, see the one-liner at the bottom.
+The page refreshes every few seconds and shows the capture state, the power
+supply and under-voltage flags, the Pi and B200 temperatures, the decodes and
+sensors seen, the last decode, the last calibration and the end of the capture
+log. It has no password, so it should only run on a trusted network.
 """
-import glob
 import html
 import json
 import os
@@ -26,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DATA_DIR = os.path.expanduser(os.environ.get("TPMS_DATA_DIR", "~/tpms_data"))
 PORT = int(os.environ.get("PORT", "8080"))
-REFRESH = int(os.environ.get("REFRESH", "5"))          # seconds
+REFRESH = int(os.environ.get("REFRESH", "5"))          # s
 LOG_LINES = int(os.environ.get("LOG_LINES", "25"))
 
 THROTTLE = {0x1: "UNDER-VOLTAGE NOW", 0x4: "throttled now",
@@ -189,7 +184,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, *a):
-        pass                                   # quiet
+        pass                                   # no request log
 
 
 def lan_ip():
@@ -205,9 +200,7 @@ def lan_ip():
 
 def main():
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-    print(f"TPMS monitor: open  http://{lan_ip()}:{PORT}  on your phone "
-          f"(same Wi-Fi / hotspot)")
-    print(f"data dir: {DATA_DIR}   Ctrl+C to stop")
+    print(f"status page on http://{lan_ip()}:{PORT}, data in {DATA_DIR}, Ctrl+C to stop")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -217,15 +210,15 @@ def main():
 if __name__ == "__main__":
     main()
 
-# Run at boot (optional):
+# To start it at boot:
 #   sudo tee /etc/systemd/system/tpms-monitor.service >/dev/null <<'EOF'
 #   [Unit]
-#   Description=TPMS phone monitor
+#   Description=TPMS capture status page
 #   After=network.target
 #   [Service]
-#   User=<you>
-#   Environment=TPMS_DATA_DIR=/home/<you>/tpms_data
-#   ExecStart=/usr/bin/python3 /home/<you>/.../pi/monitor.py
+#   User=<user>
+#   Environment=TPMS_DATA_DIR=/home/<user>/tpms_data
+#   ExecStart=/usr/bin/python3 /home/<user>/<repo>/pi/monitor.py
 #   Restart=always
 #   [Install]
 #   WantedBy=multi-user.target

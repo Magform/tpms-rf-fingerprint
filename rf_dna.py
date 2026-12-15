@@ -1,19 +1,15 @@
 #!/usr/bin/env python3
 """
-RF fingerprinting of TPMS bursts from their raw I/Q samples.
+Hardware features of the stored TPMS bursts, with the decoded sensor as label.
 
-The decoded ID is only used as ground truth. Features per burst: cfo_hz,
-deviation_hz, chip_rate_hz, obw_hz, rise_us, drift_hz and tone_asym_hz. CFO,
-deviation and chip rate are corrected with <session>/rx_cal.json.
+For every burst: cfo_hz, deviation_hz, chip_rate_hz, obw_hz, rise_us, drift_hz
+and tone_asym_hz. CFO, deviation and chip rate are corrected with the receiver
+calibration in <session>/rx_cal.json. The decoded ID is only the ground truth.
 
   python3 rf_dna.py features <session or folder> [-o features.csv]
-  python3 rf_dna.py analyze  <features.csv or folder>
-  python3 rf_dna.py inspect  <burst.cs16> [--save burst.png]
-  python3 rf_dna.py calibrate ref.cfile --ref-freq <Hz> --center <Hz> --samp-rate <S/s> -c <session>
-  python3 rf_dna.py synth -o synth_caps
 
-Reads .cs16, .cu8 and .cf32/.cfile; sample rate and centre frequency come
-from the file name (g001_433.92M_2048k.cs16).
+Reads .cs16, .cu8 and .cf32 files. Sample rate and centre frequency come from
+the file name, for example g001_433.92M_2048k.cs16.
 """
 import argparse
 import csv
@@ -27,10 +23,9 @@ import sys
 
 import numpy as np
 from scipy import signal
-from scipy.cluster.vq import kmeans2
 
 
-# ----------------------------------------------------------------- I/O
+# Reading the I/Q files
 def parse_meta(name):
     """Sample rate and centre frequency (Hz) from a file name, or None."""
     rate = None
@@ -63,7 +58,7 @@ def load_iq(path, rate_override=None):
     return iq.astype(np.complex64), rate, fc
 
 
-# ----------------------------------------------------------------- DSP basics
+# Burst detection
 def smooth(x, n):
     n = max(1, int(n))
     if n == 1:
@@ -82,11 +77,10 @@ FSK_GAP_S = 20e-6      # FSK burst (constant envelope): split at longer gaps
 def segment(iq, rate, mod=""):
     """Find the burst in a capture window.
 
-    Threshold on the envelope, 25 % of the way from the noise floor to the peak.
-    FSK: longest run above it. OOK: gaps shorter than OOK_GAP_S are bridged so
-    the whole frame is kept, not just one pulse.
-    Returns dict(start, end, env, thr, noise, noise_mask); noise_mask marks
-    samples under the threshold and at least 1 ms from the burst.
+    The threshold on the envelope lies 25 % of the way from the noise floor to
+    the peak. An FSK burst is the longest run above it. In an OOK frame, gaps
+    shorter than OOK_GAP_S are bridged so the whole frame is kept. noise_mask
+    marks the samples under the threshold and at least 1 ms from the burst.
     """
     env = smooth(np.abs(iq), rate * 3e-6)
     noise = float(np.percentile(env, 10))
@@ -107,23 +101,23 @@ def segment(iq, rate, mod=""):
 
 
 def remove_dc(iq, noise_mask):
-    """Subtract the DC / LO leakage, estimated on noise-only samples."""
+    """Subtract the DC and LO leakage, estimated on the noise samples."""
     if noise_mask.sum() < 256:
         return iq
     return iq - iq[noise_mask].mean()
 
 
-# ----------------------------------------------------------------- spectral FSK
+# Spectral estimate
 def cfo_psd(burst, rate, mod_hint=""):
-    """Spectral estimate: midpoint of the two tone centroids (FSK) or the peak (ASK).
+    """(cfo, deviation, mod) from the midpoint of the two tones, or the peak for ASK.
 
     The tone centroids depend on the payload, so this is only the starting point
-    of fsk_estimate() and the modulation guess. Returns (cfo, deviation, mod).
+    of fsk_estimate() and the guess of the modulation.
     """
     nper = min(4096, 1 << int(np.log2(max(len(burst), 64))))
     fr, p = signal.welch(burst, fs=rate, nperseg=nper, return_onesided=False)
     fr, p = np.fft.fftshift(fr), np.fft.fftshift(p)
-    p[np.abs(fr) < 2e3] = 0                            # LO leakage / DC
+    p[np.abs(fr) < 2e3] = 0                            # DC and LO leakage
     ps = np.convolve(p, np.ones(5) / 5, "same")
     df = fr[1] - fr[0]
 
@@ -142,7 +136,7 @@ def cfo_psd(burst, rate, mod_hint=""):
     i2 = int(np.argmax(np.where(far, ps, 0)))
     if mod_hint in ("FSK", "ASK"):
         mod = mod_hint
-    else:                                   # 2nd tone >= 1/4 of the 1st -> FSK
+    else:                                   # FSK if the second tone is >= 1/4 of the first
         mod = "FSK" if ps[i2] >= 0.25 * ps[i1] else "ASK"
     if mod == "FSK":
         c1, c2 = centroid(refine(i1)), centroid(refine(i2))
@@ -172,7 +166,7 @@ def tone_asymmetry(burst, rate):
     return w_hi - w_lo
 
 
-# ----------------------------------------------------------------- chip timing
+# Chip timing
 def crossings(v, thr):
     """Sub-sample crossings of thr by v, with direction (+1 up, -1 down)."""
     a, b = v[:-1] - thr, v[1:] - thr
@@ -198,9 +192,9 @@ def chip_period(t, rate, tmin_us=8.0, tmax_us=150.0):
 def edge_model(t, sgn, rate, deg=2, edge_bias=False):
     """Fit the chip edges as t_k = P(m_k) [+ s_k * b].
 
-    P is a polynomial in the chip index (clock drift during the burst), b an
-    optional offset between rising and falling edges (OOK threshold). Returns
-    (P, m_lo, m_hi, mean chip period in samples) or None.
+    P is a polynomial in the chip index, for the clock drift during the burst,
+    and b an optional offset between rising and falling edges (OOK threshold).
+    Returns (P, m_lo, m_hi, mean chip period in samples) or None.
     """
     T, t0 = chip_period(t, rate)
     if not np.isfinite(T):
@@ -226,11 +220,11 @@ def edge_model(t, sgn, rate, deg=2, edge_bias=False):
     return poly, m_lo, m_hi, float(period)
 
 
-# ----------------------------------------------------------------- FSK estimator
+# FSK estimator
 def fsk_da(x, rate, cfo0, dev0, half_taps=16, skip_us=100.0, lp_extra=40e3):
     """One pass of the decision-directed FSK estimator.
 
-    Decide the chips, then fit the unwrapped phase as
+    The chips are decided first, then the unwrapped phase is fitted as
         phi[n] = a + (2 pi / rate) * (c * n + sum_k h_k D[n - k])
     with D the running sum of the +/-1 chip waveform and h a short FIR for the
     tone transitions. c is the carrier and sum(h) the deviation.
@@ -279,8 +273,8 @@ def fsk_da(x, rate, cfo0, dev0, half_taps=16, skip_us=100.0, lp_extra=40e3):
 def fsk_estimate(burst, rate, iters=3):
     """(cfo, deviation, chip_rate, method) of an FSK burst, baseband Hz.
 
-    Starts from cfo_psd() and repeats fsk_da() so the edge threshold ends up on
-    the tone midpoint. Falls back to the spectral estimate if the fit fails or
+    Starts from cfo_psd() and repeats fsk_da(), so that the edge threshold ends
+    up on the tone midpoint. Keeps the spectral estimate if the fit fails or
     moves by more than 3 kHz.
     """
     c0, d0, _ = cfo_psd(burst, rate, "FSK")
@@ -295,13 +289,13 @@ def fsk_estimate(burst, rate, iters=3):
     return c, d, cr, "data-aided"
 
 
-# ----------------------------------------------------------------- ASK estimator
+# ASK estimator
 def ask_estimate(burst, on, rate, nfft=1 << 22, dc_excl=1e3, search=100e3):
     """(cfo, chip_rate) of an OOK frame, baseband Hz.
 
-    CFO: peak of the zero-padded spectrum of the ON samples (the phase is
-    continuous between pulses), skipping +/- dc_excl around 0 Hz. Chip rate:
-    from the envelope edges.
+    The CFO is the peak of the zero-padded spectrum of the ON samples, since the
+    phase is continuous between pulses, skipping +/- dc_excl around 0 Hz. The
+    chip rate comes from the envelope edges.
     """
     xg = np.where(on, burst, 0)
     S = np.abs(np.fft.fft(xg, nfft)) ** 2
@@ -336,12 +330,12 @@ def obw_noise_subtracted(burst, noise, rate, center, frac=0.99, span=300e3):
     return float(hi - lo)
 
 
-# ----------------------------------------------------------------- features
+# Features of one burst
 def extract_features(iq, rate, mod_hint=""):
     """Hardware features of one capture window (uncorrected, baseband Hz), or None.
 
-    mod_hint ('FSK'/'ASK') comes from the decoder; without it the modulation is
-    guessed from the spectrum.
+    mod_hint ('FSK' or 'ASK') comes from the decoder. Without it the modulation
+    is guessed from the spectrum.
     """
     seg = segment(iq, rate, mod_hint)
     mod = mod_hint
@@ -379,7 +373,7 @@ def extract_features(iq, rate, mod_hint=""):
         below = np.where(onset[:above[0]] <= 0.1 * steady)[0]
         if len(below):
             rise_us = (above[0] - below[-1]) / rate * 1e6
-    # FSK bursts start on the midpoint or on a tone: use the nearest one
+    # an FSK burst starts on the midpoint or on one of the tones, take the nearest
     f = inst_freq(burst[:int(rate * 15e-6) + 1], rate)
     first = float(np.median(f)) if len(f) else np.nan
     targets = (cfo - dev, cfo, cfo + dev) if mod == "FSK" else (cfo,)
@@ -395,13 +389,15 @@ def extract_features(iq, rate, mod_hint=""):
             "n_samp": int(end - start)}
 
 
-# ----------------------------------------------------------------- labelling
+# Labels from the rtl_433 decodes
 _PKG_CACHE = {}
 
 
 def _packages(segdir):
-    """Decoded packages of one rtl_433 run, in order: one per unique 'time'.
-    rtl_433 -S saves one g###_ file per package, in the same order."""
+    """Decoded packages of one rtl_433 run in order, one per distinct 'time'.
+
+    rtl_433 -S saves one g###_ file per package, in the same order.
+    """
     if segdir in _PKG_CACHE:
         return _PKG_CACHE[segdir]
     pkgs, p = [], os.path.join(segdir, "decodes.json")
@@ -422,8 +418,8 @@ def _packages(segdir):
 
 
 def decode_record(path):
-    """The live decode record of a saved burst, or None if it cannot be
-    matched safely (number of files != number of packages in that run)."""
+    """Live decode of a saved burst, or None if the number of files and of
+    packages in its rtl_433 run differ."""
     m = re.match(r"g(\d+)_", os.path.basename(path))
     if not m:
         return None
@@ -437,9 +433,8 @@ def decode_record(path):
 
 
 def plausible(rec):
-    """Reject impossible pressures or temperatures (decoder false positives, e.g.
-    'Truck' at 2548 kPa / 129 C from a shifted Citroen packet).
-    """
+    """False for an impossible pressure or temperature, a decoder false positive
+    (one was a 'Truck' at 2548 kPa and 129 C decoded from a Citroen packet)."""
     kpa = rec.get("pressure_kPa")
     if kpa is None and rec.get("pressure_PSI") is not None:
         kpa = rec["pressure_PSI"] * 6.895
@@ -452,11 +447,11 @@ def plausible(rec):
 
 
 def pick_record(recs):
-    """One trustworthy decode out of a package's records, or None.
+    """The decode to trust among the records of one package, or None.
 
-    Keeps integrity-checked, plausible records and prefers a CRC to a checksum.
-    One packet can pass two decoders (we saw Renault-0435R and Abarth-124Spider):
-    if different IDs remain, the burst is refused.
+    Keeps plausible records with an integrity check and prefers a CRC to a
+    checksum. A packet can pass two decoders (Renault-0435R and Abarth-124Spider
+    in our data), and the package is refused if different IDs remain.
     """
     ok = [r for r in recs if "id" in r and r.get("mic") and plausible(r)]
     for level in ("CRC", None):
@@ -467,11 +462,11 @@ def pick_record(recs):
     return None
 
 
-# ---------------------------------------------------------------- ID aliases
-# decodes.json in the public data has aliased IDs (<model>:S###).
-# id_aliases.json maps sha256("<model>:<id>") to the alias, so labels from
-# replaying the raw I/Q get the same alias. With a table, unknown IDs are
-# dropped instead of written out.
+# ID aliases
+# The published decodes.json files carry aliases (<model>:S###) instead of IDs.
+# id_aliases.json maps sha256("<model>:<id>") to the alias, so that the labels
+# from replaying the raw I/Q get the same alias. IDs missing from the table are
+# dropped rather than written out.
 _ALIASES = None
 ALIAS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                           "results", "tpms_data", "id_aliases.json")
@@ -485,7 +480,7 @@ def alias(label):
         return label
     if re.fullmatch(r"[^:]+:S\d{3}", label):            # already an alias
         return label
-    if not _ALIASES:                                     # private copy: real IDs
+    if not _ALIASES:                                     # no table, keep the real IDs
         return label
     out = _ALIASES.get(hashlib.sha256(label.encode()).hexdigest(), "")
     if not out:
@@ -501,10 +496,10 @@ REPLAY_OPTS = ["-Y", "minlevel=-50", "-Y", "magest", "-M", "level"]
 
 
 def replay_record(path):
-    """Decode the stored burst again with rtl_433 and pick a record (or None).
+    """Decode the stored burst again with rtl_433 and pick a record, or None.
 
-    minlevel=-50 because file replay does not adapt its level; -M level adds
-    the 'mod' field.
+    minlevel=-50 because a file replay does not adapt its level, and -M level
+    adds the 'mod' field.
     """
     from car_rf import TPMS_PROTOCOLS     # same decoder set as the capture
     cmd = ["rtl_433", "-r", path, "-R", "0"]
@@ -526,15 +521,11 @@ def replay_record(path):
 
 
 def label_for(path):
-    """Ground truth of one burst: dict(label, src, label_live, mod, rec).
+    """Ground truth of one burst as dict(label, src, label_live, mod, rec).
 
     label needs a valid replay decode that agrees with the live decode, if there
-    is one. label_live is the live decode alone (for the sensitivity test).
+    is one. label_live is the live decode alone, for the sensitivity analysis.
     """
-    m = re.search(r"[Ss]ensor[_]?(\d+)|synthS(\d+)", os.path.basename(path))
-    if m:
-        return {"label": "S" + (m.group(1) or m.group(2)), "src": "synth",
-                "label_live": "", "mod": "", "rec": None}
     rep, live = replay_record(path), decode_record(path)
     rl, ll = _record_label(rep), _record_label(live)
     mod = (rep or live or {}).get("mod", "")
@@ -551,11 +542,11 @@ def label_for(path):
 
 
 def burst_time(path):
-    """Capture time of a burst: (unix time, source).
+    """(unix time, source) of a burst.
 
-    'exact' from the live decode, else 'segment', the median decode time of the
-    rtl_433 run (at most 15 min long), else (None, ''). File mtimes are not used
-    because git does not keep them.
+    The source is 'exact' with a live decode, otherwise 'segment', the median
+    decode time of the rtl_433 run (at most 15 min long). File modification
+    times are not used because git does not keep them.
     """
     rec = decode_record(path)
     if rec and rec.get("time"):
@@ -571,7 +562,7 @@ def burst_time(path):
     return None, ""
 
 
-# ----------------------------------------------------------------- RX calibration
+# Receiver calibration
 # The B200 derives LO and sample clock from one ~+/-2 ppm TCXO, so every
 # frequency it reports is scaled by k = 1 + e (e = receiver error). With a
 # reference carrier at a known true frequency f_ref, tuned at fc_ref and seen
@@ -585,42 +576,19 @@ CAL_FILE = "rx_cal.json"
 
 
 def load_json(path):
-    """json.load, but a truncated/empty file (power cut mid-write) reads as {}."""
+    """json.load, but an empty or truncated file (power cut while writing) gives {}."""
     try:
         with open(path) as f:
             return json.load(f)
     except (ValueError, OSError):
-        print(f"  WARNING: {path} is corrupt/empty (power cut?) - ignored",
-              file=sys.stderr)
+        print(f"  {path} is empty or truncated, ignored", file=sys.stderr)
         return {}
 
 
-def tone_freq(iq, rate, expect, search):
-    """Frequency (baseband Hz) of the strongest tone within expect +/- search:
-    FFT peak, then a linear fit of the unwrapped phase around it.
-    """
-    n = min(len(iq), 1 << 22)
-    x = iq[:n] * np.hanning(n)
-    nfft = 1 << int(np.ceil(np.log2(n)) + 1)
-    sp = np.abs(np.fft.fftshift(np.fft.fft(x, nfft)))
-    fr = np.fft.fftshift(np.fft.fftfreq(nfft, 1 / rate))
-    win = np.abs(fr - expect) <= search
-    if not win.any():
-        raise ValueError("search window outside the recorded band")
-    f0 = fr[win][np.argmax(sp[win])]
-    snr = 20 * np.log10(sp[win].max() / (np.median(sp) + 1e-20))
-    t = np.arange(len(iq)) / rate
-    bb = iq * np.exp(-2j * np.pi * f0 * t)
-    dec = max(1, int(rate / 2000))
-    bb = np.convolve(bb, np.ones(dec) / dec, mode="valid")[::dec]
-    ph = np.unwrap(np.angle(bb))
-    slope = np.polyfit(np.arange(len(ph)) * dec / rate, ph, 1)[0]
-    return float(f0 + slope / (2 * np.pi)), float(snr)
-
-
 def load_cal(capdir):
-    """Calibration of a capture folder or of its parent session folder, or None:
-    mean ppm, spread and the (time, ppm) series.
+    """Calibration of a capture folder or of its session folder, or None.
+
+    Gives the mean ppm, the spread and the (time, ppm) series.
     """
     for d in (capdir, os.path.dirname(os.path.abspath(capdir))):
         p = os.path.join(d, CAL_FILE)
@@ -639,48 +607,16 @@ def load_cal(capdir):
 
 
 def cal_ppm_at(cal, t):
-    """Receiver ppm at unix time t, interpolated between calibrations (mean if untimed)."""
+    """Receiver ppm at unix time t, interpolated between the calibrations."""
     ok = ~np.isnan(cal["times"])
     if t is None or ok.sum() < 2:
         return cal["ppm"]
     return float(np.interp(t, cal["times"][ok], cal["ppms"][ok]))
 
 
-def cmd_calibrate(args):
-    if args.ppm is not None:
-        ppm, info = args.ppm, {"method": "manual", "note": args.note or ""}
-    else:
-        if not (args.file and args.ref_freq and args.center and args.samp_rate):
-            sys.exit("give FILE --ref-freq --center --samp-rate, or --ppm")
-        iq, _, _ = load_iq(args.file, args.samp_rate)
-        expect = args.ref_freq - args.center
-        m, snr = tone_freq(iq, args.samp_rate, expect, args.search)
-        k = args.ref_freq / (args.center + m)
-        ppm = (k - 1) * 1e6
-        info = {"method": "tone", "file": os.path.abspath(args.file),
-                "ref_freq": args.ref_freq, "center": args.center,
-                "measured_offset_hz": m, "expected_offset_hz": expect,
-                "tone_snr_db": round(snr, 1), "note": args.note or ""}
-        print(f"tone at {m:+.2f} Hz (expected {expect:+.2f}), SNR {snr:.0f} dB")
-        if snr < 20:
-            print("WARNING: weak tone - result unreliable", file=sys.stderr)
-    import time
-    entry = {"ppm": ppm, "unix_time": time.time(), **info}
-    print(f"receiver error: {ppm:+.3f} ppm (= {ppm * 433.92:+.0f} Hz at 433.92 MHz)")
-    if args.capture:
-        p = os.path.join(args.capture, CAL_FILE)
-        data = load_json(p) if os.path.exists(p) else {"entries": []}
-        data.setdefault("entries", [])
-        data["entries"].append(entry)
-        json.dump(data, open(p, "w"), indent=2)
-        cal = load_cal(args.capture)
-        print(f"-> {p}  ({cal['n']} entries, mean {cal['ppm']:+.3f} ppm, "
-              f"spread {cal['spread']:.3f} ppm)")
-
-
-# ----------------------------------------------------------------- commands
+# Feature table of a folder
 def iter_bursts(path):
-    """Burst files in a folder (including seg_NNN/ subfolders), or one file."""
+    """Burst files in a folder and its seg_NNN/ subfolders, or one file."""
     if os.path.isdir(path):
         files = []
         for ext in ("cs16", "cu8", "cf32"):
@@ -700,9 +636,8 @@ def cmd_features(args):
               f"{'y' if cal['n'] == 1 else 'ies'} (spread {cal['spread']:.3f} ppm"
               f"{', interpolated per burst' if cal['n'] > 1 else ''})")
     elif not args.no_cal:
-        print(f"WARNING: no {CAL_FILE} in {capdir or '.'} - CFO includes the "
-              "receiver's own error (about +2 ppm, ~870 Hz for our B200)",
-              file=sys.stderr)
+        print(f"no {CAL_FILE} in {capdir or '.'}, the CFO includes the error of the "
+              "receiver (about +2 ppm or 870 Hz for our B200)", file=sys.stderr)
     rows = []
     for fp in files:
         lab = ({"label": "", "src": "", "label_live": "", "mod": "", "rec": None}
@@ -757,317 +692,20 @@ def cmd_features(args):
     print(f"\nwrote {len(rows)} feature rows -> {out}")
 
 
-# Hardware features only. Duration, envelope variation and SNR stay in
-# features.csv but depend on the message and the channel.
-FEATURE_COLS = ["cfo_hz", "deviation_hz", "chip_rate_hz", "obw_hz", "rise_us",
-                "drift_hz"]
-DEFAULT_ANALYZE = ["cfo_hz", "deviation_hz"]
-
-
-def load_features(path, want=()):
-    """X with the `want` columns first, then the other FEATURE_COLS; NaN -> column median."""
-    csv_path = os.path.join(path, "features.csv") if os.path.isdir(path) else path
-    if not os.path.exists(csv_path):
-        sys.exit(f"no features.csv ({csv_path}); run 'features' first")
-    rows = list(csv.DictReader(open(csv_path)))
-    missing = [c for c in want if c not in rows[0]]
-    if missing:
-        sys.exit(f"features not in {csv_path}: {', '.join(missing)}")
-    cols = [c for c in dict.fromkeys(list(want) + FEATURE_COLS) if c in rows[0]]
-    X, labels, files = [], [], []
-    for r in rows:
-        vec = []
-        for c in cols:
-            try:
-                vec.append(float(r[c]))
-            except ValueError:
-                vec.append(np.nan)
-        X.append(vec)
-        labels.append(r.get("label", ""))
-        files.append(r.get("file", ""))
-    X = np.array(X, float)
-    med = np.nanmedian(X, axis=0)
-    X = np.where(np.isnan(X), med, X)
-    return X, cols, labels, files, csv_path
-
-
-def pca2(Xz):
-    _, _, Vt = np.linalg.svd(Xz - Xz.mean(0), full_matrices=False)
-    return (Xz - Xz.mean(0)) @ Vt[:2].T
-
-
-def cmd_analyze(args):
-    """Per-folder clustering, plot and 1-NN check (descriptive only)."""
-    want = [c.strip() for c in args.features.split(",") if c.strip()]
-    X, cols, labels, files, csv_path = load_features(args.path, want)
-    if len(X) < 3:
-        sys.exit("need at least 3 bursts to analyze")
-    Xs = X[:, :len(want)]
-    mu, sd = Xs.mean(0), Xs.std(0)
-    sd[sd == 0] = 1
-    Xz = (Xs - mu) / sd
-
-    uniq = sorted(set(l for l in labels if l))
-    has_labels = len(uniq) >= 2
-    nn_acc, n_scored, n_single = None, 0, 0
-    if has_labels:
-        D = np.linalg.norm(Xz[:, None] - Xz[None], axis=2)
-        np.fill_diagonal(D, np.inf)
-        nn = D.argmin(1)
-        count = {u: labels.count(u) for u in uniq}
-        n_single = sum(1 for u in uniq if count[u] == 1)
-        agree = [labels[i] == labels[j] for i, j in enumerate(nn)
-                 if labels[i] and count[labels[i]] >= 2]
-        n_scored = len(agree)
-        nn_acc = 100 * np.mean(agree) if agree else None
-
-    k = args.k or (len(uniq) if has_labels else min(4, len(X) // 3))
-    k = max(2, min(k, len(X) - 1))
-    cent, clu = None, None
-    if len(X) > k:
-        best = None
-        for seed in range(10):
-            try:
-                c, lab = kmeans2(Xz, k, minit="++", seed=seed, missing="raise")
-            except Exception:
-                continue
-            dist = float(np.sum((Xz - c[lab]) ** 2))
-            if best is None or dist < best[0]:
-                best = (dist, c, lab)
-        if best:
-            cent, clu = best[1], best[2]
-    if clu is None:
-        clu = np.zeros(len(X), int)
-    purity = None
-    if has_labels and cent is not None:
-        tot = 0
-        for c in range(k):
-            lab = [labels[i] for i in range(len(X)) if clu[i] == c and labels[i]]
-            if lab:
-                tot += max(lab.count(x) for x in set(lab))
-        purity = 100 * tot / max(1, sum(1 for l in labels if l))
-
-    print(f"\n{len(X)} bursts; distance features: {', '.join(want)}")
-    if has_labels:
-        print(f"{len(uniq)} labelled sensors: {', '.join(uniq)}")
-        print("\nper-sensor summary (mean +/- std):")
-        print(f"  {'sensor':22s} {'n':>3} {'cfo_hz':>12} {'dev_hz':>11} "
-              f"{'chip_hz':>13} {'obw_khz':>8}")
-        for u in uniq:
-            m = [i for i in range(len(X)) if labels[i] == u]
-
-            def ms(col, fmt="{:.0f}"):
-                v = X[m, cols.index(col)]
-                return f"{fmt.format(v.mean())}+/-{fmt.format(v.std())}"
-            print(f"  {u:22s} {len(m):>3} {ms('cfo_hz'):>12} {ms('deviation_hz'):>11} "
-                  f"{ms('chip_rate_hz', '{:.1f}'):>13} "
-                  f"{X[m, cols.index('obw_hz')].mean() / 1e3:>8.1f}")
-        if nn_acc is None:
-            print("\nno sensor has >= 2 bursts: separability can't be scored")
-        else:
-            print(f"\nseparability (1-NN leave-one-out agreement): {nn_acc:.0f}% "
-                  f"of {n_scored} bursts from sensors heard >= 2 times "
-                  f"({n_single} single-burst sensors only act as distractors)")
-        if purity is not None:
-            print(f"unsupervised k={k} cluster purity vs true sensors: {purity:.0f}%")
-    else:
-        print(f"no labels; unsupervised k={k} clustering only "
-              f"(sizes: {[int((clu == c).sum()) for c in range(k)]})")
-
-    if not args.no_plot:
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-        sc = pca2(Xz) if Xz.shape[1] >= 2 else np.c_[Xz[:, 0], np.zeros(len(Xz))]
-        groups = labels if has_labels else [f"c{c}" for c in clu]
-        gu = sorted(g for g in set(groups) if g)
-        colors = plt.cm.tab20(np.linspace(0, 1, 20))
-        markers = "osD^vP*Xh<>p"
-        style = {g: dict(color=colors[i % 20], marker=markers[i % len(markers)])
-                 for i, g in enumerate(gu)}
-        ci, di = cols.index("cfo_hz"), cols.index("deviation_hz")
-        fig, (a1, a2, a3) = plt.subplots(1, 3, figsize=(19, 6.5),
-                                         gridspec_kw={"width_ratios": [1, 1, 1.2]})
-        unl = [i for i in range(len(X)) if not groups[i]]
-        if unl:
-            kw = dict(color="0.6", marker="x", s=25, label="(unlabelled)")
-            a1.scatter(sc[unl, 0], sc[unl, 1], **kw)
-            a2.scatter(X[unl, ci] / 1e3, X[unl, di] / 1e3, **kw)
-        for g in gu:
-            m = [i for i in range(len(X)) if groups[i] == g]
-            kw = dict(s=45, edgecolor="k", linewidth=0.3, label=g, **style[g])
-            a1.scatter(sc[m, 0], sc[m, 1], **kw)
-            a2.scatter(X[m, ci] / 1e3, X[m, di] / 1e3, **kw)
-        a1.set(xlabel="PC1", ylabel="PC2",
-               title=f"feature space (PCA of {', '.join(want)})")
-        a2.set(xlabel="carrier offset [kHz]", ylabel="FSK deviation [kHz] (0 = ASK)",
-               title="carrier offset vs deviation")
-        for a in (a1, a2):
-            a.grid(alpha=0.3)
-        a2.legend(fontsize=7, title="sensor" if has_labels else "cluster")
-        order = sorted(gu, key=lambda g: np.mean(X[[i for i in range(len(X))
-                                                    if groups[i] == g], ci]))
-        for row, g in enumerate(order):
-            v = X[[i for i in range(len(X)) if groups[i] == g], ci]
-            a3.scatter(v / 1e3, np.full(len(v), row), s=45, edgecolor="k",
-                       linewidth=0.3, **style[g])
-            spread = f"sd {np.std(v, ddof=1):.0f} Hz" if len(v) > 1 else "1 burst"
-            a3.annotate(f"n={len(v)}, {spread}", (v.max() / 1e3, row),
-                        xytext=(6, -3), textcoords="offset points", fontsize=7)
-        a3.set_yticks(range(len(order)), order, fontsize=7)
-        a3.set(xlabel="carrier offset [kHz]",
-               title="carrier offset per sensor (repeats vs. other sensors)")
-        a3.grid(alpha=0.3, axis="x")
-        png = os.path.join(os.path.dirname(csv_path) or ".", "rf_dna.png")
-        fig.tight_layout()
-        fig.savefig(png, dpi=120)
-        print(f"plot -> {png}")
-
-
-def cmd_inspect(args):
-    iq, rate, fc = load_iq(args.file, args.rate)
-    feat = extract_features(iq, rate, args.mod or "")
-    seg = segment(iq, rate, (feat or {}).get("mod_est", ""))
-    start, end = seg["start"], seg["end"]
-    t = np.arange(len(iq)) / rate * 1e3
-    import matplotlib
-    if args.save:
-        matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    fig, ax = plt.subplots(3, 1, figsize=(11, 8))
-    ax[0].plot(t, np.abs(iq), lw=0.4)
-    ax[0].axvspan(t[start], t[min(end, len(t) - 1)], color="orange", alpha=0.2)
-    ax[0].set(ylabel="|IQ|", title=f"{os.path.basename(args.file)}  "
-              f"{rate/1e3:.0f} kS/s" + (f"  fc={fc/1e6:.3f} MHz" if fc else ""))
-    ax[1].specgram(iq[start:end], NFFT=256, Fs=rate / 1e3, noverlap=200)
-    ax[1].set(ylabel="freq [kHz]")
-    ax[2].plot(inst_freq(iq[start:end], rate) / 1e3, lw=0.5)
-    ax[2].set(ylabel="inst. freq [kHz]", xlabel="sample")
-    if feat:
-        ax[2].axhline(feat["cfo_hz"] / 1e3, color="r", ls="--",
-                      label=f"cfo {feat['cfo_hz']:+.0f} Hz (uncorrected)")
-        ax[2].legend(fontsize=8)
-        print(json.dumps(feat, indent=2))
-    fig.tight_layout()
-    if args.save:
-        fig.savefig(args.save, dpi=120)
-        print(f"saved {args.save}")
-    else:
-        plt.show()
-
-
-# ----------------------------------------------------------------- synthetic
-def save_cs16(path, iq):
-    a = np.clip(iq, -1, 1)
-    inter = np.empty(2 * len(a), dtype=np.int16)
-    inter[0::2] = np.round(a.real * 32767)
-    inter[1::2] = np.round(a.imag * 32767)
-    inter.tofile(path)
-
-
-def make_burst(rate, cfo, dev, chip_rate, snr_db, n_bits=72, rise_us=10.0,
-               amp=0.5, rng=None):
-    """Synthetic Manchester CPFSK burst: exact chip edges, Gaussian transitions, turn-on ramp."""
-    rng = rng or np.random.default_rng()
-    bits = rng.integers(0, 2, n_bits)
-    chips = np.r_[np.tile([1, 0], 16),
-                  [c for b in bits for c in ((1, 0) if b else (0, 1))]]
-    lev = np.where(chips > 0, 1.0, -1.0)
-    edges = np.arange(len(chips) + 1) * rate / chip_rate
-    n = int(edges[-1])
-    cum = np.r_[0.0, np.cumsum(lev * np.diff(edges))]
-    tg = np.arange(n + 1, dtype=float)
-    j = np.clip(np.searchsorted(edges, tg, side="right") - 1, 0, len(lev) - 1)
-    nrz = np.diff(cum[j] + lev[j] * (tg - edges[j]))
-    g = signal.windows.gaussian(25, 4)
-    freq = cfo + dev * np.convolve(nrz, g / g.sum(), "same")
-    ph = 2 * np.pi * np.cumsum(freq) / rate
-    ramp = max(1, int(rate * rise_us * 1e-6))
-    envr = np.ones(n)
-    envr[:ramp] = 1 - np.exp(-np.linspace(0, 4, ramp))
-    sig = amp * envr * np.exp(1j * ph)
-    pad = int(rate * 3e-3)
-    out = np.zeros(pad * 2 + n, dtype=complex)
-    out[pad:pad + n] = sig
-    npow = amp ** 2 / 10 ** (snr_db / 10)
-    out += np.sqrt(npow / 2) * (rng.standard_normal(len(out)) +
-                                1j * rng.standard_normal(len(out)))
-    return out.astype(np.complex64)
-
-
-def cmd_synth(args):
-    rng = np.random.default_rng(args.seed)
-    os.makedirs(args.output, exist_ok=True)
-    rate = args.rate or 2_048_000.0
-    base_cfo = rng.uniform(-20e3, 20e3, args.sensors)
-    base_dev = rng.uniform(35e3, 41e3, args.sensors)
-    base_chip = rng.normal(19.2e3, 50, args.sensors)
-    manifest = []
-    for s in range(args.sensors):
-        for b in range(args.bursts):
-            iq = make_burst(rate, cfo=base_cfo[s] + rng.normal(0, 10),
-                            dev=base_dev[s] + rng.normal(0, 10),
-                            chip_rate=base_chip[s], snr_db=args.snr, rng=rng)
-            fn = f"synthS{s}_b{b:02d}_433.92M_{int(rate/1e3)}k.cs16"
-            save_cs16(os.path.join(args.output, fn), iq)
-        manifest.append({"sensor": f"S{s}", "cfo_hz": round(base_cfo[s]),
-                         "dev_hz": round(base_dev[s]),
-                         "chip_rate_hz": round(base_chip[s], 1)})
-    json.dump(manifest, open(os.path.join(args.output, "truth.json"), "w"), indent=2)
-    print(f"generated {args.sensors} sensors x {args.bursts} bursts "
-          f"(SNR {args.snr} dB) -> {args.output}/")
-
-
-# ----------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(
-        description="RF fingerprinting of TPMS bursts",
+        description="Hardware features of TPMS bursts",
         formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
-    ap.add_argument("--rate", type=float, help="sample rate Hz (if not in filename)")
+    ap.add_argument("--rate", type=float, help="sample rate in Hz, if not in the file name")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p = sub.add_parser("features", help="extract features from a burst folder")
+    p = sub.add_parser("features", help="features of every burst in a folder")
     p.add_argument("path")
-    p.add_argument("-o", "--output", help="output csv (default <dir>/features.csv)")
-    p.add_argument("--no-label", action="store_true", help="skip ground-truth labelling")
+    p.add_argument("-o", "--output", help="output csv, default <dir>/features.csv")
+    p.add_argument("--no-label", action="store_true", help="do not label the bursts")
     p.add_argument("--no-cal", action="store_true",
-                   help=f"ignore {CAL_FILE}, report raw (uncorrected) CFO")
+                   help=f"ignore {CAL_FILE} and keep the uncorrected frequencies")
     p.set_defaults(func=cmd_features)
-
-    p = sub.add_parser("calibrate",
-                       help=f"measure the receiver's ppm error into <capture>/{CAL_FILE}")
-    p.add_argument("file", nargs="?", help="IQ recording of a reference carrier")
-    p.add_argument("--ref-freq", type=float, help="TRUE frequency of the reference [Hz]")
-    p.add_argument("--center", type=float, help="frequency the SDR was tuned to [Hz]")
-    p.add_argument("--samp-rate", type=float, help="sample rate of the recording [S/s]")
-    p.add_argument("--search", type=float, default=20e3,
-                   help="search +/- this many Hz around the expected tone")
-    p.add_argument("--ppm", type=float, help="store a ppm measured elsewhere")
-    p.add_argument("-c", "--capture", help="capture folder to append the result to")
-    p.add_argument("--note", help="free text stored with the entry")
-    p.set_defaults(func=cmd_calibrate)
-
-    p = sub.add_parser("analyze", help="descriptive clustering + plot")
-    p.add_argument("path", help="folder with features.csv, or a features.csv")
-    p.add_argument("--k", type=int, help="clusters (default = #labelled sensors)")
-    p.add_argument("--no-plot", action="store_true")
-    p.add_argument("--features", default=",".join(DEFAULT_ANALYZE),
-                   help="comma-separated feature columns used for distances")
-    p.set_defaults(func=cmd_analyze)
-
-    p = sub.add_parser("inspect", help="plot one burst (envelope, spectrogram, freq)")
-    p.add_argument("file")
-    p.add_argument("--mod", choices=("FSK", "ASK"), help="modulation, if known")
-    p.add_argument("--save", metavar="PNG", help="save instead of showing")
-    p.set_defaults(func=cmd_inspect)
-
-    p = sub.add_parser("synth", help="synthetic sensors to test the pipeline")
-    p.add_argument("-o", "--output", default="synth_caps")
-    p.add_argument("--sensors", type=int, default=4)
-    p.add_argument("--bursts", type=int, default=6)
-    p.add_argument("--snr", type=float, default=20, help="burst SNR in dB")
-    p.add_argument("--seed", type=int, default=1)
-    p.set_defaults(func=cmd_synth)
 
     args = ap.parse_args()
     args.func(args)

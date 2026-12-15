@@ -2,10 +2,10 @@
 """
 Figures and numbers for the report.
 
-Reads results/analysis/all/features.csv and classify_results.json, reuses the
-analysis_*.py modules, and writes fingerprint.pdf, decisions.pdf,
-simulation.pdf and numbers.tex (a LaTeX macro for every number in the text)
-in report/figures/.
+Reads results/analysis (features.csv, classify_results.json and cars.json),
+reuses the analysis_*.py modules and writes fingerprint.pdf, decisions.pdf,
+simulation.pdf and numbers.tex, a LaTeX macro for every number in the text,
+to report/figures/.
 
   python3 report/figures/make_figures.py
 """
@@ -19,7 +19,6 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, REPO)
-import analysis_cars as CA       # noqa: E402
 import analysis_classify as AC   # noqa: E402
 import analysis_collision as CO  # noqa: E402
 import analysis_explore as AE    # noqa: E402
@@ -46,14 +45,14 @@ plt.rcParams.update({
     "lines.linewidth": 1.4,
 })
 
-N = {}                                   # macro name -> text
+N = {}                                   # LaTeX macro name and its text
 ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen "
         "fourteen fifteen sixteen seventeen eighteen nineteen").split()
 TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
 
 
 def sid(label):
-    """LaTeX-safe macro part for a sensor: 'Ford:S010' -> 'STen' (no digits)."""
+    """Macro name part for a sensor without digits, 'Ford:S010' gives 'STen'."""
     n = int(label.split(":")[1][1:])
     w = ONES[n] if n < 20 else TENS[n // 10] + (ONES[n % 10] if n % 10 else "")
     return "S" + w.capitalize()
@@ -67,7 +66,6 @@ def pct(name, x, d=1):
     N[name] = f"{x * 100:.{d}f}"
 
 
-# ----------------------------------------------------------------- data
 def load():
     df = pd.read_csv(FEAT)
     df["session"] = df["file"].str.split("/").str[0]
@@ -75,14 +73,13 @@ def load():
 
 
 def session_reps(lab):
-    """Per sensor and session (>= 2 bursts): within-session CFO std."""
+    """CFO std of every sensor in every session where it sent at least 2 bursts."""
     g = lab.groupby(["label", "session"])
     s = g.agg(n=("cfo_hz", "size"), mod=("mod_est", "first"),
               sd=("cfo_hz", lambda z: z.std(ddof=1)))
     return s[s["n"] >= 2].reset_index()
 
 
-# ----------------------------------------------------------------- numbers
 def dataset_numbers(df, lab):
     num("NBursts", len(df), "{:d}")
     num("NLabelled", len(lab), "{:d}")
@@ -92,19 +89,15 @@ def dataset_numbers(df, lab):
     num("NReplayLive", int((src == "replay+live").sum()), "{:d}")
     num("NReplayOnly", int((src == "replay").sum()), "{:d}")
     num("NLiveOnly", int((src == "live only").sum()), "{:d}")
-    num("NConflict", int((src == "conflict").sum()), "{:d}")
-    num("NUnlabelled", int((src == "").sum()), "{:d}")         # no decode at all
-    num("NExactTime", int((df["time_src"] == "exact").sum()), "{:d}")
+    num("NUnlabelled", int((src == "").sum()), "{:d}")
     c = lab["label"].value_counts()
     num("NRepeated", int((c >= 2).sum()), "{:d}")
     num("NRepeatedBursts", int(c[c >= 2].sum()), "{:d}")
-    num("NSingle", int((c == 1).sum()), "{:d}")
     ns = lab.groupby("label")["session"].nunique()
     num("NCross", int((ns > 1).sum()), "{:d}")
     num("NCrossBursts", int(lab[lab["label"].isin(ns[ns > 1].index)].shape[0]), "{:d}")
     sess = pd.read_csv(os.path.join(REPO, "results", "analysis", "sessions.csv"))
     num("NSessions", len(sess), "{:d}")
-    num("NSessionsBursts", int((sess["bursts"] > 0).sum()), "{:d}")
     num("NPackages", int(sess["packages"].sum()), "{:d}")
     num("CaptureHours", sess["minutes"].sum() / 60, "{:.0f}")
     win = [os.path.getsize(os.path.join(REPO, "results", "tpms_data", f)) / 4 / 2.048e6 * 1e3
@@ -123,7 +116,6 @@ def dataset_numbers(df, lab):
     sig = np.median([e["ppm_sigma"] for e in cal])
     num("CalSigmaPpm", sig, "{:.3f}")
     num("CalSigmaHz", sig * 433.92, "{:.1f}")
-    num("CalMultiBand", sum(1 for e in cal if e.get("resolved_by", "").startswith("multi")), "{:d}")
     ppm = [e["ppm"] for e in cal]
     num("RxPpmMin", min(ppm), "{:+.2f}")
     num("RxPpmMax", max(ppm), "{:+.2f}")
@@ -132,7 +124,7 @@ def dataset_numbers(df, lab):
 
 
 def table_dataset(lab, reps):
-    """Rows of Table I: per decoder family."""
+    """Rows of Table I, one per decoder family."""
     rows = []
     fam = lab["label"].str.split(":").str[0]
     for f in fam.value_counts().index:
@@ -158,15 +150,11 @@ def fingerprint_numbers(lab, reps, rank):
         num(f"Rep{mod}N", len(r), "{:d}")
         num(f"Rep{mod}Max", r["sd"].max(), "{:.0f}")
         num(f"Rep{mod}Below", int((r["sd"] < 30).sum()), "{:d}")
-    num("RepFSKBelowExS", int(((reps["mod"] == "FSK") & (reps["sd"] < 30)).sum()), "{:d}")
     gaps = CO.nn_gaps(st.to_numpy())
     num("NNGapMedian", np.median(gaps), "{:.0f}")
     num("NNGapPten", np.percentile(gaps, 10), "{:.0f}")
-    num("NNGapMin", gaps.min(), "{:.0f}")
-    obs, med, lo, hi = CO.nn_gap_check()
+    med = CO.nn_gap_check()[1]
     num("NNGapGauss", med, "{:.0f}")
-    num("NNGapGaussLo", lo, "{:.0f}")
-    num("NNGapGaussHi", hi, "{:.0f}")
     r = rank.set_index("feature")
     for f, name in (("cfo_hz", "Cfo"), ("deviation_hz", "Dev"), ("chip_rate_hz", "Chip"),
                     ("obw_hz", "Obw"), ("rise_us", "Rise"), ("drift_hz", "Drift"),
@@ -184,8 +172,6 @@ def fingerprint_numbers(lab, reps, rank):
     ask = lab[lab["mod_est"] == "ASK"]
     num("FrameASKMin", ask["dur_us"].min() / 1e3, "{:.0f}")
     num("FrameASKMax", ask["dur_us"].max() / 1e3, "{:.0f}")
-    num("FrameFSKMin", fsk["dur_us"].min() / 1e3, "{:.1f}")
-    num("FrameFSKMax", fsk["dur_us"].max() / 1e3, "{:.1f}")
     # closest pair of sensors in CFO + deviation within a family
     m = lab.groupby("label").agg(c=("cfo_hz", "mean"), d=("deviation_hz", "mean"),
                                  r=("chip_rate_hz", "mean"))
@@ -275,7 +261,6 @@ def identification_numbers():
     for key, nm in ((f"random forest | {fp}", "RFthree"),
                     (f"random forest | {six}", "RFsix"),
                     (f"nearest centroid | {six}", "NCsix"),
-                    ("nearest centroid | cfo+deviation", "NCtwo"),
                     (f"1-NN | {fp}", "OneNN")):
         k, n = ident[key]["lobo"]["flat"]
         pct(f"{nm}Lobo", k / n)
@@ -286,7 +271,6 @@ def identification_numbers():
     num("LeakRankSnr", lr["snr_db"], "{:d}")
     num("LeakRankDur", lr["dur_us"], "{:d}")
     sens = res["sensitivity_live_labels"]
-    num("SensBursts", sens["n_bursts"], "{:d}")
     k, n = sens["loso"]["flat"]
     num("SensLosoK", k, "{:d}")
     num("SensLosoN", n, "{:d}")
@@ -347,47 +331,30 @@ def openset_numbers(ax):
     ax.legend(loc="lower right", handlelength=2.2)
     sens, _ = AO.evaluate(AO.load(FEAT, label_col="label_live"), alternatives=False, boot=0)
     pct("SensOsAcrossFlatEer", sens[("across days", False)][AO.BASELINE]["eer"])
-    pct("SensOsAcrossGatedEer", sens[("across days", True)][AO.BASELINE]["eer"])
 
 
-def cars_numbers():
-    pk = CA.packages()
-    for gap in (5,):
-        sizes = CA.passages(pk, gap)
-        n = len(sizes)
-        num("NPassages", n, "{:d}")
-        for k in (1, 2, 3, 4):
-            num(f"PassK{'one two three four'.split()[k - 1].capitalize()}",
-                sum(1 for s in sizes if s == k), "{:d}")
-        pct("PassOneShare", sum(1 for s in sizes if s == 1) / n, 0)
-    mv = pk["moving"].dropna()
-    num("MovingN", int((mv == 1).sum()), "{:d}")
-    num("MovingOf", len(mv), "{:d}")
-    df = pd.read_csv(FEAT)
-    df = df[df["label"].notna()]
-    m = df.groupby("label")["cfo_hz"].mean()
-    car = {p: dt for p, dt in CA.same_car_pairs(pk).items() if p[0] in m.index and p[1] in m.index}
-    fam = {s: s.split(":")[0] for s in m.index}
-    d_car = np.array([abs(m[a] - m[b]) for a, b in car])
-    d_oth = np.array([abs(m[a] - m[b]) for a in m.index for b in m.index
-                      if a < b and fam[a] == fam[b] and (a, b) not in car])
-    from scipy.stats import mannwhitneyu
-    num("CarPairs", len(car), "{:d}")
-    num("CarGapMedian", np.median(d_car), "{:.0f}")
-    num("OtherGapMedian", np.median(d_oth), "{:.0f}")
-    num("CarP", mannwhitneyu(d_car, d_oth, alternative="less").pvalue, "{:.2f}")
-    odd = df[df["sensor_temp_c"] < -20]["label"].nunique()
-    num("OddTempSensors", odd, "{:d}")
-    num("OddTempMin", df["sensor_temp_c"].min(), "{:.0f}")
+def cars_numbers(lab):
+    cars = json.load(open(os.path.join(REPO, "results", "analysis", "cars.json")))
+    sizes = {int(k): v for k, v in cars["passages_5s"].items()}
+    n = sum(sizes.values())
+    num("NPassages", n, "{:d}")
+    for k, word in ((1, "One"), (2, "Two"), (3, "Three"), (4, "Four")):
+        num(f"PassK{word}", sizes.get(k, 0), "{:d}")
+    pct("PassOneShare", sizes.get(1, 0) / n, 0)
+    pair = cars["same_car"]
+    num("CarPairs", pair["pairs"], "{:d}")
+    num("CarGapMedian", pair["median_gap_car"], "{:.0f}")
+    num("OtherGapMedian", pair["median_gap_other"], "{:.0f}")
+    num("CarP", pair["p_value"], "{:.2f}")
+    num("OddTempSensors", len(cars["implausible_temperature_sensors"]), "{:d}")
+    num("OddTempMin", lab["sensor_temp_c"].min(), "{:.0f}")
 
 
-# ----------------------------------------------------------------- figures
 def fig_fingerprint(lab, reps):
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(3.4, 4.3),
                                  gridspec_kw={"height_ratios": [1.1, 1]})
-    # (a) one colour per sensor, given in CFO order from tab20 with the dark
-    # shades first, so neighbouring sensors get different colours; colours
-    # repeat (63 sensors, 20 colours) and the marker shows the modulation
+    # (a) one colour per sensor in CFO order, dark tab20 shades first so that
+    # neighbouring sensors differ. Colours repeat, the marker gives the modulation.
     t20 = plt.get_cmap("tab20").colors
     palette = list(t20[0::2]) + list(t20[1::2])
     order = lab.groupby("label")["cfo_hz"].mean().sort_values().index
@@ -471,28 +438,8 @@ def simulation_numbers(sim):
             kw = {1: "One", 2: "Two", 4: "Four"}[k]
             pct(f"Sim{kw}{sw}{word}Closed", v["closed"])
             pct(f"Sim{kw}{sw}{word}Open", v["open"])
-    kde = CO.simulate(cars=(50,), sigmas=(200,), wheels=(1, 4), trials=2000, population="kde")
-    pct("KdeOneFiftyOpen", kde[(50, 200, 1)]["open"])
-    pct("KdeFourFiftyOpen", kde[(50, 200, 4)]["open"])
-    hot = CO.simulate(cars=(50, 1000), sigmas=(1000,), wheels=(1, 2, 4), trials=2000)
-    for n, word in ((50, "Fifty"), (1000, "Thousand")):
-        for k, kw in ((1, "One"), (2, "Two"), (4, "Four")):
-            pct(f"Sim{kw}TempHz{word}Open", hot[(n, 1000, k)]["open"])
-
-
-def synthetic_numbers():
-    syn = json.load(open(os.path.join(REPO, "results", "analysis", "synthetic.json")))
-    f0 = syn["fsk"]["jitter0ns_snr12"]
-    num("SynFskSpecBias", f0["spectral"]["bias"], "{:.0f}")
-    num("SynFskSpecStd", f0["spectral"]["std"], "{:.0f}")
-    worst = max(v["data_aided"]["std"] for k, v in syn["fsk"].items() if k.startswith("jitter0"))
-    num("SynFskDaStd", worst, "{:.1f}")
-    num("SynFskDaBias", max(abs(v["data_aided"]["bias"]) for k, v in syn["fsk"].items()
-                            if k.startswith("jitter0")), "{:.1f}")
-    num("SynFskDaJitStd", syn["fsk"]["jitter50ns_snr12"]["data_aided"]["std"], "{:.0f}")
-    num("SynOokPulseStd", min(v["longest_pulse"]["std"] for v in syn["ook"].values()), "{:.0f}")
-    num("SynOokPulseStdMax", max(v["longest_pulse"]["std"] for v in syn["ook"].values()), "{:.0f}")
-    num("SynOokFrameStd", max(v["whole_frame"]["std"] for v in syn["ook"].values()), "{:.2f}")
+    hot = CO.simulate(cars=(50,), sigmas=(1000,), wheels=(4,), trials=2000)
+    pct("SimFourTempHzFiftyOpen", hot[(50, 1000, 4)]["open"])
 
 
 def write_numbers():
@@ -512,8 +459,7 @@ def main():
     fingerprint_numbers(lab, reps, rank)
     crossday_numbers(lab)
     identification_numbers()
-    cars_numbers()
-    synthetic_numbers()
+    cars_numbers(lab)
     fig_fingerprint(lab, reps)
     fig_decisions()
     sim = CO.simulate()

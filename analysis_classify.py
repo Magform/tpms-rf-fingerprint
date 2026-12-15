@@ -30,7 +30,7 @@ PHYS = ["cfo_hz", "deviation_hz", "chip_rate_hz", "obw_hz", "rise_us", "drift_hz
 LEAK = ["snr_db", "dur_us"]                           # confounds, never used
 
 
-# ----------------------------------------------------------- tiny random forest
+# Random forest in numpy
 class Tree:
     def __init__(self, max_depth=8, min_leaf=1, n_feat=None):
         self.max_depth, self.min_leaf, self.n_feat = max_depth, min_leaf, n_feat
@@ -100,16 +100,12 @@ class Forest:
         self.importances = imp / (imp.sum() + 1e-12)
         return self
 
-    def scores(self, X):
-        return sum(t.predict_proba(X) for t in self.trees)
 
-
-# ----------------------------------------------------------- data
 def load(path=FEATURES, cols=FP, label_col="label"):
-    """X (missing values -> column median), labels, sessions, families."""
+    """X (missing values set to the column median), labels, sessions, families."""
     df = pd.read_csv(path)
     lab = df[label_col].fillna("")
-    if label_col != "label":                        # sensitivity: label or live label
+    if label_col != "label":                        # sensitivity analysis
         lab = df["label"].fillna("").where(df["label"].notna(), lab)
     df = df[lab != ""].copy()
     df["y"] = lab[lab != ""]
@@ -124,19 +120,12 @@ def family(label):
     return label.split(":")[0]
 
 
-def standardize(X):
-    mu, sd = X.mean(0), X.std(0)
-    sd[sd == 0] = 1
-    return (X - mu) / sd
-
-
 def clopper_pearson(k, n, a=0.05):
     lo = beta.ppf(a / 2, k, n - k + 1) if k > 0 else 0.0
     hi = beta.ppf(1 - a / 2, k + 1, n - k) if k < n else 1.0
     return float(lo), float(hi)
 
 
-# ----------------------------------------------------------- part A
 def part_a(path=FEATURES):
     print("=" * 70, "\nPART A - feature importance (random forest, all bursts)\n")
     X, y, _, _ = load(path, PHYS)
@@ -153,7 +142,6 @@ def part_a(path=FEATURES):
             "leak_rank": {c: rank.index(c) + 1 for c in LEAK}}
 
 
-# ----------------------------------------------------------- part B
 def pair_eer(dist, same):
     """EER and ROC arrays from pair distances and same/different labels."""
     order = np.argsort(dist, kind="stable")
@@ -178,7 +166,9 @@ def pair_mask(sess, fam, kind, same_family):
 
 def verification(X, y, sess, fam, kind, same_family, boot=2000, seed=1):
     """EER of one pair set with its bootstrap CI over sensors, pair counts and ROC."""
-    Z = standardize(X)
+    mu, sd = X.mean(0), X.std(0)
+    sd[sd == 0] = 1
+    Z = (X - mu) / sd
     D = np.linalg.norm(Z[:, None] - Z[None], axis=2)
     S = y[:, None] == y[None, :]
     m = pair_mask(sess, fam, kind, same_family)
@@ -194,7 +184,7 @@ def verification(X, y, sess, fam, kind, same_family, boot=2000, seed=1):
         mm = pair_mask(sess[idx], fam[idx], kind, same_family)
         same_copy = copy[:, None] == copy[None, :]
         same_sensor = y[idx][:, None] == y[idx][None, :]
-        mm &= same_copy | ~same_sensor            # no pairs between copies of a sensor
+        mm &= same_copy | ~same_sensor            # no pairs between two copies of a sensor
         rb = pair_eer(D[np.ix_(idx, idx)][mm], same_copy[mm])
         if rb:
             bs.append(rb["eer"])
@@ -219,7 +209,6 @@ def part_b(path=FEATURES):
     return out
 
 
-# ----------------------------------------------------------- part C
 class NearestCentroid:
     """Standardised nearest centroid (scaling fitted on the training bursts)."""
 
@@ -251,7 +240,7 @@ class OneNN(NearestCentroid):
 
 
 class ForestModel:
-    """Random forest with the NearestCentroid interface (score = -votes)."""
+    """Random forest with the interface of NearestCentroid (distance = -votes)."""
 
     def fit(self, X, y):
         self.f = Forest().fit(X, y)
@@ -259,7 +248,7 @@ class ForestModel:
         return self
 
     def distances(self, X):
-        return -self.f.scores(X)
+        return -sum(t.predict_proba(X) for t in self.f.trees)
 
 
 def predict(model, x, label, gate):
@@ -271,7 +260,7 @@ def predict(model, x, label, gate):
 
 
 def eval_lobo(model_cls, X, y):
-    """Leave one burst out on sensors heard >= 2 times -> {gate: (correct, n)}."""
+    """Leave one burst out on the sensors heard at least twice, {gate: (correct, n)}."""
     counts = {u: (y == u).sum() for u in set(y)}
     res = {False: 0, True: 0}
     idx = [i for i in range(len(y)) if counts[y[i]] >= 2]
@@ -285,7 +274,8 @@ def eval_lobo(model_cls, X, y):
 
 
 def eval_loso(model_cls, X, y, sess):
-    """Leave one session out on sensors heard in another session.
+    """Leave one session out on the sensors also heard in another session.
+
     Returns ({gate: (correct, n)}, [sensor, gate, correct, n] per sensor).
     """
     res = {False: [0, 0], True: [0, 0]}
@@ -340,7 +330,6 @@ def part_c(path=FEATURES, include_forest=True):
     return out
 
 
-# ----------------------------------------------------------- part D
 def part_d(path=FEATURES):
     print("\n" + "=" * 70, "\nPART D - sensitivity: live-only labels accepted\n")
     X, y, sess, fam = load(path, FP, label_col="label_live")
@@ -355,7 +344,6 @@ def part_d(path=FEATURES):
             "loso_per_sensor": per, "eer_cross_family": ver["eer"]}
 
 
-# ----------------------------------------------------------- main
 def jsonable(o):
     if isinstance(o, dict):
         return {str(k) if not isinstance(k, (bool, np.bool_)) else ("gated" if k else "flat"):

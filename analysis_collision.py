@@ -2,10 +2,10 @@
 """
 Monte Carlo of CFO collisions.
 
-N enrolled cars of 4 wheels with CFO ~ N(0, sigma_b), sigma_b taken from the
-data. A known car is heard again with noise sigma_w and k = 1, 2 or 4 of its
-wheels are matched to every enrolled car (best assignment). Closed-set
-misidentification and open-set EER come from the same draws.
+N enrolled cars of 4 wheels with CFO ~ N(0, sigma_b), with sigma_b from the
+data. A known car is heard again with noise sigma_w, and k = 1, 2 or 4 of its
+wheels are matched to every enrolled car with the best assignment. The closed
+set misidentification and the open set EER come from the same draws.
 
   python3 analysis_collision.py      -> results/analysis/collision.png
 """
@@ -43,8 +43,8 @@ def nn_gaps(c):
 
 
 def nn_gap_check(sigma_b=SIGMA_BETWEEN, n=None, draws=20000, seed=3):
-    """Median nearest-neighbour CFO gap: observed vs. N(0, sigma_b) draws of
-    the same number of sensors (median and 90 % range of the draws)."""
+    """Median CFO gap between a sensor and its nearest neighbour, observed and for
+    N(0, sigma_b) draws of as many sensors (median and 90 % range of the draws)."""
     n = n or len(SENSOR_CFO)
     rng = np.random.default_rng(seed)
     med = [np.median(nn_gaps(rng.normal(0, sigma_b, n))) for _ in range(draws)]
@@ -67,9 +67,9 @@ def _best(q, fleet, k):
 
 
 def eer_dist(kn_d, kn_ok, st_d):
-    """Open-set EER from best-match distances: a known query is accepted only
-    if under the threshold AND matched to the right car; an unknown query is
-    accepted if under the threshold."""
+    """Open set EER from the best-match distances. A known query is accepted if
+    it is under the threshold and matched to the right car, an unknown query if
+    it is under the threshold."""
     th = np.unique(np.r_[kn_d, st_d, np.inf])
     tpir = np.array([np.mean((kn_d <= t) & kn_ok) for t in th])
     fpir = np.array([np.mean(st_d <= t) for t in th])
@@ -79,7 +79,7 @@ def eer_dist(kn_d, kn_ok, st_d):
 
 def simulate(cars=SIM_CARS, sigmas=SIM_SIGMAS, wheels=SIM_WHEELS, trials=4000,
              seed=1, sigma_b=SIGMA_BETWEEN, population="gauss"):
-    """{(n_cars, sigma_w, k): {"closed": misID rate, "open": open-set EER}}"""
+    """{(n_cars, sigma_w, k): {"closed": misidentification, "open": open set EER}}"""
     rng = np.random.default_rng(seed)
     out = {}
     for n in cars:
@@ -121,8 +121,8 @@ WHEEL_COLORS = {1: "#666666", 2: "#257de0", 4: "#00b894"}
 
 
 def plot_simulation(ax, sim, kind):
-    """kind = "closed" or "open": one colour per number of wheels heard,
-    solid for the smallest sigma_w, dashed for the largest."""
+    """Rates of kind "closed" or "open" against the number of cars, one colour
+    per number of wheels, solid for the smallest sigma_w and dashed for the largest."""
     cars = np.array(sorted({n for n, _, _ in sim}))
     sigmas = sorted({s for _, s, _ in sim})
     for k in sorted({k for _, _, k in sim}):

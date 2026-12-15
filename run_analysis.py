@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """
-Run rf_dna.py on every session in results/tpms_data and write results/analysis:
-sessions.md/.csv, per-session and combined (all/) features, summaries and
-plots, and cross_session.txt.
+Run rf_dna.py on every session in results/tpms_data. Writes to results/analysis
+the features of each session and of all sessions together (all/features.csv),
+the session index (sessions.md and sessions.csv) and cross_session.txt.
 
   python3 run_analysis.py
-  python3 run_analysis.py --mine <id1>,<id2>   # mark known sensor IDs
 """
 import argparse
 import csv
@@ -32,7 +31,7 @@ def fmt_t(t):
 
 
 def pi_log(sdir):
-    """Rows of pi_log.csv (robust to a last line cut by power loss)."""
+    """Rows of pi_log.csv, skipping a last line cut by a power loss."""
     p = os.path.join(sdir, "pi_log.csv")
     rows = []
     if os.path.exists(p):
@@ -46,15 +45,15 @@ def pi_log(sdir):
 
 
 def clock_story(rows):
-    """Detect clock jumps (unsynced boot, later NTP sync) and estimate the
-    real start time assuming the 60 s logging cadence."""
+    """Clock jumps (boot without a synced clock, then NTP) and the real start
+    and end times, assuming one log row every 60 s."""
     if not rows:
         return None, None, []
     t = [r[0] for r in rows]
     jumps = [(i, t[i] - t[i - 1]) for i in range(1, len(t))
              if abs(t[i] - t[i - 1] - 60) > 90]
     real = list(t)
-    for i in range(len(t) - 2, -1, -1):          # walk back from the last row
+    for i in range(len(t) - 2, -1, -1):          # back from the last row
         gap = t[i + 1] - t[i]
         real[i] = real[i + 1] - (gap if abs(gap - 60) <= 90 else 60)
     return real[0], real[-1], jumps
@@ -70,11 +69,10 @@ def throttle_text(rows):
     return ", ".join(v for k, v in THROTTLE_BITS.items() if flags & k) or "ok"
 
 
-def session_info(sdir, mine):
+def session_info(sdir):
     m = json.load(open(os.path.join(sdir, "session.json")))
     rows = pi_log(sdir)
     real_start, real_end, jumps = clock_story(rows)
-    cal = rf_dna.load_cal(sdir)
     cal_entries = []
     p = os.path.join(sdir, "rx_cal.json")
     if os.path.exists(p):
@@ -88,7 +86,6 @@ def session_info(sdir, mine):
             rec = rf_dna.pick_record(pkg["recs"])
             if rec:
                 sensors[rf_dna.alias(f"{rec.get('model', '?')}:{rec['id']}")] += 1
-    own = sorted(k for k in sensors if k.split(":")[-1].lower() in mine)
     return {
         "session": os.path.basename(sdir),
         "real_start": fmt_t(real_start), "real_end": fmt_t(real_end),
@@ -104,18 +101,14 @@ def session_info(sdir, mine):
         "b200_temp": f"{min(temps):.1f}..{max(temps):.1f} C" if temps else "-",
         "segments": len(glob.glob(os.path.join(sdir, "seg_*"))),
         "bursts": len(files), "packages": n_pkg,
-        "sensors": len(sensors), "known_ids": ", ".join(own) or ("none" if mine else "-"),
-        "_sensors": dict(sensors), "_cal": cal is not None,
+        "sensors": len(sensors),
     }
 
 
-def run(cmd, out_txt=None):
-    r = subprocess.run([sys.executable, os.path.join(REPO, "rf_dna.py")] + cmd,
-                       capture_output=True, text=True)
-    text = r.stdout + r.stderr
-    if out_txt:
-        open(out_txt, "w").write(text)
-    return text
+def features(session, csv_path, log_path):
+    r = subprocess.run([sys.executable, os.path.join(REPO, "rf_dna.py"), "features",
+                        session, "-o", csv_path], capture_output=True, text=True)
+    open(log_path, "w").write(r.stdout + r.stderr)
 
 
 def main():
@@ -123,21 +116,18 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default=os.path.relpath(os.path.join(REPO, "results", "tpms_data")))
     ap.add_argument("--out", default=os.path.relpath(os.path.join(REPO, "results", "analysis")))
-    ap.add_argument("--mine", default="",
-                    help="sensor IDs you know (e.g. a friend's car), comma-separated")
     a = ap.parse_args()
-    mine = {x.strip().lower() for x in a.mine.split(",") if x.strip()}
     os.makedirs(a.out, exist_ok=True)
 
     sessions = sorted(glob.glob(os.path.join(a.data, "session_*")))
     infos = []
     for s in sessions:
-        info = session_info(s, mine)
+        info = session_info(s)
         infos.append(info)
         print(f"{info['session']}: {info['minutes']} min, {info['bursts']} bursts, "
               f"{info['sensors']} sensors, power {info['power']}")
 
-    # ---- per-session + combined features / analysis
+    # features of every session, then of all sessions together
     combined, fields = [], []
     for s, info in zip(sessions, infos):
         if info["bursts"] == 0:
@@ -145,10 +135,7 @@ def main():
         od = os.path.join(a.out, info["session"])
         os.makedirs(od, exist_ok=True)
         fcsv = os.path.join(od, "features.csv")
-        run(["features", s, "-o", fcsv], os.path.join(od, "features.txt"))
-        txt = run(["analyze", fcsv], os.path.join(od, "analyze.txt"))
-        info["separability"] = next((l.split(":", 1)[1].strip() for l in txt.splitlines()
-                                     if l.startswith("separability")), "n/a")
+        features(s, fcsv, os.path.join(od, "features.txt"))
         for r in csv.DictReader(open(fcsv)):
             r["file"] = f"{info['session']}/{r['file']}"
             combined.append(r)
@@ -160,12 +147,8 @@ def main():
             w = csv.DictWriter(f, fieldnames=fields)
             w.writeheader()
             w.writerows(combined)
-        txt = run(["analyze", os.path.join(od, "features.csv")],
-                  os.path.join(od, "analyze.txt"))
-        print("\nALL SESSIONS: " + next((l for l in txt.splitlines()
-                                         if l.startswith("separability")), "n/a"))
 
-    # ---- sensors labelled in more than one session
+    # sensors labelled in more than one session
     def by_session(col):
         seen = defaultdict(lambda: defaultdict(int))
         for r in combined:
@@ -190,10 +173,10 @@ def main():
     print(f"cross-session sensors: {len(multi)} (replay-verified), "
           f"{len(multi_live)} with live-only labels")
 
-    # ---- index
+    # session index
     cols = ["session", "real_start", "real_end", "minutes", "clock", "clean_stop",
             "power", "cal_n", "cal_ppm", "b200_temp", "segments", "bursts",
-            "packages", "sensors", "known_ids", "separability"]
+            "packages", "sensors"]
     with open(os.path.join(a.out, "sessions.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
@@ -201,8 +184,8 @@ def main():
             w.writerow({c: i.get(c, "") for c in cols})
     with open(os.path.join(a.out, "sessions.md"), "w") as f:
         f.write("# Capture sessions\n\nFolder names come from the Pi clock at "
-                "boot, which is wrong when it boots unsynced; `real_start` is "
-                "corrected from the clock jump in pi_log.csv.\n\n")
+                "boot, which is wrong when the Pi boots without a synced clock. "
+                "`real_start` is corrected from the clock jump in pi_log.csv.\n\n")
         f.write("| " + " | ".join(cols) + " |\n|" + "---|" * len(cols) + "\n")
         for i in infos:
             f.write("| " + " | ".join(str(i.get(c, "")) for c in cols) + " |\n")

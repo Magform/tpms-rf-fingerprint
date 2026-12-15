@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """
-Headless TPMS capture service for a Raspberry Pi 5 + USRP B200.
-Run by systemd (tpms-capture.service); configured by /etc/default/tpms-capture.
+TPMS capture service for a Raspberry Pi 5 with a USRP B200, without a screen.
+systemd runs it (tpms-capture.service) with the settings of
+/etc/default/tpms-capture.
 
-One session per boot:
+Every boot starts a new session:
   <DATA_DIR>/session_YYYYmmdd_HHMMSS/
-      session.json     start/stop, clock sync state, config, rtl_433 version
-      rx_cal.json      receiver ppm from LTE (lte_cal.py), start/periodic/stop
-      pi_log.csv       Pi temperature + under-voltage/throttling every 60 s
-      seg_001/         one rtl_433 run: g###_*.cs16 bursts + decodes.json
-      seg_002/         (rtl_433 is paused for each recalibration, ~10 s)
-  <DATA_DIR>/status.json   live status (cat it over SSH)
+      session.json     start and stop, clock state, settings, rtl_433 version
+      rx_cal.json      receiver ppm from LTE (lte_cal.py) at start, periodically and at stop
+      pi_log.csv       Pi temperature and under-voltage or throttling flags every 60 s
+      seg_001/         one rtl_433 run, g###_*.cs16 bursts and decodes.json
+      seg_002/         (rtl_433 pauses for about 10 s at each recalibration)
+  <DATA_DIR>/status.json   current status
 
-ACT LED: short blink every 2 s = recording; burst of flashes = TPMS decoded;
-fast blinking = calibrating; solid on = error (no SDR / rtl_433 failing).
-Stop cleanly with the Pi 5 power button (systemd stops this service, which
-finishes the segment and runs a last calibration before power-off).
+The ACT LED blinks briefly every 2 s while recording, flashes when a TPMS frame
+is decoded, blinks fast while calibrating and stays on after an error (no SDR or
+rtl_433 failing). The Pi 5 power button stops the service cleanly, which closes
+the segment and runs a last calibration before the power-off.
 """
 import json
 import os
@@ -29,7 +30,7 @@ from types import SimpleNamespace
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
-import car_rf  # noqa: E402  (rtl_433 command line shared with the laptop tool)
+import car_rf  # noqa: E402  (same rtl_433 command line as the laptop tool)
 
 
 def env(name, default):
@@ -55,10 +56,10 @@ stop = threading.Event()
 
 
 def log(msg):
-    print(time.strftime("%H:%M:%S ") + msg, flush=True)   # -> journald
+    print(time.strftime("%H:%M:%S ") + msg, flush=True)   # to journald
 
 
-# ------------------------------------------------------------------ LED
+# Status LED
 class Led:
     """Drives the Pi's ACT LED (the service's ExecStartPre makes it writable)."""
 
@@ -99,13 +100,13 @@ class Led:
                 time.sleep(0.5)
             else:                                   # idle heartbeat
                 self._pulse(0.05, 0.0)
-                for _ in range(39):                 # 2 s, but react to flashes
+                for _ in range(39):                 # 2 s, unless a flash is due
                     if self.flash or self.mode != "idle":
                         break
                     time.sleep(0.05)
 
 
-# ------------------------------------------------------------------ helpers
+# Helpers
 def sh(cmd, timeout=10):
     try:
         return subprocess.run(cmd, capture_output=True, text=True,
@@ -136,7 +137,7 @@ def write_json(path, obj):
 def new_session_dir(base):
     name = "session_" + time.strftime("%Y%m%d_%H%M%S")
     path, i = os.path.join(base, name), 1
-    while os.path.exists(path):        # unsynced clock can repeat timestamps
+    while os.path.exists(path):        # an unsynced clock can repeat a name
         path = os.path.join(base, f"{name}_{i}")
         i += 1
     os.makedirs(path)
@@ -153,7 +154,7 @@ def pi_health():
     return t, thr
 
 
-# ------------------------------------------------------------------ capture
+# Capture
 class Capture:
     def __init__(self):
         os.makedirs(CFG["data_dir"], exist_ok=True)
@@ -179,7 +180,7 @@ class Capture:
         log(f"session {self.session}")
         threading.Thread(target=self._health_loop, daemon=True).start()
 
-    # -- status / health
+    # status and health
     def status(self, state):
         write_json(os.path.join(CFG["data_dir"], "status.json"), {
             "state": state, "time": time.time(),
@@ -198,11 +199,11 @@ class Capture:
             with open(p, "a") as f:
                 f.write(f"{time.time():.0f},{t if t is not None else ''},{thr}\n")
             if thr and thr not in ("0x0", ""):
-                # bit 0 / 16: under-voltage now / since boot -> B200 power issue
+                # bits 0 and 16, under-voltage now or since boot (B200 power supply)
                 log(f"WARNING: throttled={thr} (under-voltage? check power supply)")
             stop.wait(60)
 
-    # -- calibration (separate process: it must own the B200 alone)
+    # calibration, in a separate process that needs the B200 for itself
     def calibrate(self, note, timeout=180):
         self.led.mode = "cal"
         self.status("calibrating")
@@ -226,7 +227,7 @@ class Capture:
         self.led.mode = "idle"
         return ok
 
-    # -- one rtl_433 segment until `until` (unix time) or stop
+    # one rtl_433 segment until `until` (unix time) or a stop
     def run_segment(self, until):
         self.seg += 1
         segdir = os.path.join(self.session, f"seg_{self.seg:03d}")
@@ -236,7 +237,7 @@ class Capture:
                              hop=8, all=False)
         cmd = car_rf.base_cmd(ns, segdir)
         cmd += ["-S", CFG["save"], "-F", "json", "-F", "json:decodes.json",
-                "-F", "log"]                        # rtl_433 warnings -> journal
+                "-F", "log"]                        # rtl_433 warnings to the journal
         log(f"segment {self.seg}: " + " ".join(cmd[:12]) + " ...")
         t0 = time.time()
         self.proc = subprocess.Popen(cmd, cwd=segdir, stdout=subprocess.PIPE,
@@ -282,14 +283,14 @@ class Capture:
     def _stop_proc(self):
         p = self.proc
         if p and p.poll() is None:
-            p.send_signal(signal.SIGINT)            # lets rtl_433 flush files
+            p.send_signal(signal.SIGINT)            # rtl_433 closes its files
             try:
                 p.wait(timeout=8)
             except subprocess.TimeoutExpired:
                 p.kill()
                 p.wait()
 
-    # -- main loop
+    # main loop
     def run(self):
         interval = CFG["cal_interval_min"] * 60
         self.calibrate("session start")
@@ -315,7 +316,7 @@ class Capture:
         log("stopping")
         self._stop_proc()
         if CFG["cal_on_stop"]:
-            self.calibrate("session end", timeout=90)   # < TimeoutStopSec
+            self.calibrate("session end", timeout=90)   # shorter than TimeoutStopSec
         self.meta.update({"stop_unix": time.time(),
                           "stop_local": time.strftime("%Y-%m-%d %H:%M:%S %Z"),
                           "segments": self.seg, "decodes": self.n_decodes,

@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Low-power mode for the TPMS capture Pi, for a weak powerbank (e.g. 5V/3A)
-# that can't feed Pi 5 + B200 at full tilt. It trims the Pi's draw so the
-# B200 keeps enough, and is fully reversible.
+# Low-power mode of the capture Pi, for a power bank (such as 5 V / 3 A) that
+# cannot supply the Pi 5 and the B200 at full load. It lowers the draw of the Pi
+# so that the B200 gets enough current, and "off" undoes every change.
 #
-#   sudo ./pi/lowpower.sh on            # apply + make persistent
-#   sudo ./pi/lowpower.sh on --wifi-off # also block Wi-Fi (only if you don't SSH over it)
+#   sudo ./pi/lowpower.sh on            # apply and keep after reboots
+#   sudo ./pi/lowpower.sh on --wifi-off # also block Wi-Fi (not when logged in over Wi-Fi)
 #   sudo ./pi/lowpower.sh on --rate 1024k   # also lower the capture rate
-#   sudo ./pi/lowpower.sh status        # what's active + live voltage/throttle
-#   sudo ./pi/lowpower.sh off           # undo everything
+#   sudo ./pi/lowpower.sh status        # settings, voltage and throttling
+#   sudo ./pi/lowpower.sh off           # undo all changes
 #
-# What "on" does:
-#   1. usb_max_current_enable=1 in config.txt  -> B200 may draw >600 mA (REBOOT)
-#   2. CPU governor = powersave                -> no turbo current spikes
-#   3. HDMI off, Bluetooth off (Wi-Fi only with --wifi-off)
-#   4. optional: lower TPMS_RATE in the capture config
-# Steps 2-3 are re-applied at every boot by a small oneshot service, so they
-# survive reboots. "off" removes all of it and restores the defaults.
+# "on" does the following:
+#   1. usb_max_current_enable=1 in config.txt, so the B200 may draw over 600 mA (after a reboot)
+#   2. CPU governor powersave, without the current peaks of the turbo
+#   3. HDMI and Bluetooth off (Wi-Fi only with --wifi-off)
+#   4. optionally a lower TPMS_RATE in the capture settings
+# A oneshot service applies steps 2 and 3 again at every boot. "off" removes
+# everything and restores the defaults.
 set -u
 
 TAG="# tpms-lowpower"
@@ -27,7 +27,7 @@ GOV_SYS=/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
 
 need_root() { [ "$(id -u)" -eq 0 ] || { echo "run with sudo"; exit 1; }; }
 
-decode_throttled() {           # $1 = hex like 0x0 ; prints human text
+decode_throttled() {           # $1 is a hex value such as 0x0, prints the flags
     local v=$(( 16#${1#0x} )) out=""
     (( v & 0x1 ))     && out+="UNDER-VOLTAGE NOW, "
     (( v & 0x4 ))     && out+="throttled now, "
@@ -38,7 +38,7 @@ decode_throttled() {           # $1 = hex like 0x0 ; prints human text
 }
 
 write_service() {
-    local extra="$1"           # extra ExecStart lines (e.g. wifi block)
+    local extra="$1"           # more ExecStart lines, such as the Wi-Fi block
     cat > "$SVC" <<EOF
 [Unit]
 Description=TPMS capture low-power tweaks (governor, HDMI, radios)
@@ -47,7 +47,7 @@ After=multi-user.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-# CPU governor -> powersave (flattens the current spikes that trip 3A banks)
+# CPU governor powersave, against the current peaks that trip 3 A power banks
 ExecStart=/bin/sh -c 'echo powersave | tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor >/dev/null'
 # HDMI off
 ExecStart=-/usr/bin/vcgencmd display_power 0
