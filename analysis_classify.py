@@ -3,8 +3,8 @@
 Verification and closed-set identification on the hardware features.
 
   A  random forest importances, with an SNR/duration leakage check
-  B  verification EER on CFO + deviation, same or other session, all or
-     same-family impostors, bootstrap CI over sensors
+  B  verification EER on the fingerprint (CFO, deviation, chip rate), same or
+     other session, all or same-family impostors, bootstrap CI over sensors
   C  nearest centroid, 1-NN and random forest, LOBO and LOSO, flat and gated
   D  part of B and C with the live-only labels accepted
 
@@ -23,8 +23,9 @@ FEATURES = os.path.join(REPO, "results", "analysis", "all", "features.csv")
 OUT_JSON = os.path.join(REPO, "results", "analysis", "classify_results.json")
 RNG = np.random.default_rng(0)
 
-FP = ["cfo_hz", "deviation_hz"]                       # the fingerprint
-FP3 = FP + ["chip_rate_hz"]
+FP = ["cfo_hz", "deviation_hz", "chip_rate_hz"]       # the fingerprint
+FP2 = FP[:2]                                          # the same without the chip rate
+# every hardware feature that exists for ASK and FSK (tone asymmetry is FSK only)
 PHYS = ["cfo_hz", "deviation_hz", "chip_rate_hz", "obw_hz", "rise_us", "drift_hz"]
 LEAK = ["snr_db", "dur_us"]                           # confounds, never used
 
@@ -204,7 +205,7 @@ def verification(X, y, sess, fam, kind, same_family, boot=2000, seed=1):
 
 
 def part_b(path=FEATURES):
-    print("\n" + "=" * 70, "\nPART B - verification on CFO + deviation (95 % CI over sensors)\n")
+    print("\n" + "=" * 70, "\nPART B - verification on CFO, deviation and chip rate (95 % CI over sensors)\n")
     X, y, sess, fam = load(path, FP)
     out = {}
     print(f"{'pairs':16s} {'impostors':16s} {'genuine':>8s} {'impostor':>9s} {'EER':>6s}  95% CI")
@@ -313,7 +314,7 @@ MODELS = {"nearest centroid": NearestCentroid, "1-NN": OneNN,
 
 def part_c(path=FEATURES, include_forest=True):
     print("\n" + "=" * 70, "\nPART C - closed-set identification (exact 95 % CI)\n")
-    runs = [("nearest centroid", FP), ("1-NN", FP), ("nearest centroid", FP3),
+    runs = [("nearest centroid", FP), ("1-NN", FP), ("nearest centroid", FP2),
             ("nearest centroid", PHYS)]
     if include_forest:
         runs += [("random forest", FP), ("random forest", PHYS)]
@@ -332,8 +333,8 @@ def part_c(path=FEATURES, include_forest=True):
                 lo, hi = clopper_pearson(k, n)
                 cells.append(f"{k:3d}/{n:<3d}{k / n * 100:5.1f}% [{lo * 100:2.0f}-{hi * 100:3.0f}]")
             print(f"{name:17s} {'+'.join(cols):30s} {test:5s} {cells[0]:>18s} {cells[1]:>18s}")
-    print("\nLOSO per sensor (nearest centroid, CFO + deviation, flat):")
-    for s, g, k, n in out["nearest centroid | cfo+deviation"]["loso_per_sensor"]:
+    print("\nLOSO per sensor (nearest centroid, CFO + deviation + chip rate, flat):")
+    for s, g, k, n in out["nearest centroid | cfo+deviation+chip_rate"]["loso_per_sensor"]:
         if not g:
             print(f"    {s:24s} {k}/{n}")
     return out
@@ -397,7 +398,7 @@ def main():
                 label=f"{'same session' if kind == 'same' else 'other session'}, "
                       f"{'same-family' if sf else 'all'} impostors (EER {r['eer'] * 100:.1f}%)")
     a2.set(xlabel="false accept rate [%]", ylabel="true accept rate [%]",
-           title="verification ROC (CFO + deviation)", xlim=(0, 40))
+           title="verification ROC (CFO, deviation, chip rate)", xlim=(0, 40))
     a2.grid(alpha=0.3)
     a2.legend(fontsize=8, loc="lower right")
     fig.tight_layout()

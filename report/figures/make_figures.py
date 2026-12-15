@@ -187,7 +187,8 @@ def fingerprint_numbers(lab, reps, rank):
     num("FrameFSKMin", fsk["dur_us"].min() / 1e3, "{:.1f}")
     num("FrameFSKMax", fsk["dur_us"].max() / 1e3, "{:.1f}")
     # closest pair of sensors in CFO + deviation within a family
-    m = lab.groupby("label").agg(c=("cfo_hz", "mean"), d=("deviation_hz", "mean"))
+    m = lab.groupby("label").agg(c=("cfo_hz", "mean"), d=("deviation_hz", "mean"),
+                                 r=("chip_rate_hz", "mean"))
     best = None
     for a in m.index:
         for b in m.index:
@@ -200,6 +201,7 @@ def fingerprint_numbers(lab, reps, rank):
     N["ClosePairFam"] = a.split(":")[0]
     num("ClosePairDc", abs(m.loc[a, "c"] - m.loc[b, "c"]), "{:.0f}")
     num("ClosePairDd", abs(m.loc[a, "d"] - m.loc[b, "d"]), "{:.0f}")
+    num("ClosePairDr", abs(m.loc[a, "r"] - m.loc[b, "r"]), "{:.0f}")
 
 
 def crossday_numbers(lab):
@@ -246,12 +248,12 @@ def identification_numbers():
     res = json.load(open(CLASSIFY))
     ident = res["identification"]
     rows = []
-    spec = [("Nearest centroid", "nearest centroid | cfo+deviation", "CFO, dev."),
-            ("1-NN", "1-NN | cfo+deviation", "CFO, dev."),
-            ("Random forest", "random forest | cfo+deviation", "CFO, dev."),
-            ("Random forest", "random forest | cfo+deviation+chip_rate+obw+rise+drift", "all six"),
-            ("Nearest centroid", "nearest centroid | cfo+deviation+chip_rate+obw+rise+drift", "all six"),
-            ("Nearest centroid$^\\ast$", "nearest centroid | cfo+deviation+chip_rate", "+ chip rate")]
+    fp, six = "cfo+deviation+chip_rate", "cfo+deviation+chip_rate+obw+rise+drift"
+    spec = [("Nearest centroid", f"nearest centroid | {fp}", "CFO, dev., chip"),
+            ("1-NN", f"1-NN | {fp}", "CFO, dev., chip"),
+            ("Random forest", f"random forest | {fp}", "CFO, dev., chip"),
+            ("Random forest", f"random forest | {six}", "all six"),
+            ("Nearest centroid", f"nearest centroid | {six}", "all six")]
     for name, key, feats in spec:
         r = ident[key]
         cells = []
@@ -260,7 +262,7 @@ def identification_numbers():
             cells.append(f"{k / n * 100:.1f}")
         rows.append(f"{name} & {feats} & " + " & ".join(cells) + " \\\\")
     N["TabIdentRows"] = "\n".join(rows)
-    nc = ident["nearest centroid | cfo+deviation"]
+    nc = ident[f"nearest centroid | {fp}"]
     for test, gate, nm in (("lobo", "flat", "Lobo"), ("lobo", "gated", "LoboGated"),
                            ("loso", "flat", "Loso"), ("loso", "gated", "LosoGated")):
         k, n = nc[test][gate]
@@ -270,11 +272,11 @@ def identification_numbers():
         pct(f"NC{nm}", k / n)
         pct(f"NC{nm}Lo", lo, 0)
         pct(f"NC{nm}Hi", hi, 0)
-    for key, nm in (("random forest | cfo+deviation", "RFtwo"),
-                    ("random forest | cfo+deviation+chip_rate+obw+rise+drift", "RFsix"),
-                    ("nearest centroid | cfo+deviation+chip_rate+obw+rise+drift", "NCsix"),
-                    ("nearest centroid | cfo+deviation+chip_rate", "NCthree"),
-                    ("1-NN | cfo+deviation", "OneNN")):
+    for key, nm in ((f"random forest | {fp}", "RFthree"),
+                    (f"random forest | {six}", "RFsix"),
+                    (f"nearest centroid | {six}", "NCsix"),
+                    ("nearest centroid | cfo+deviation", "NCtwo"),
+                    (f"1-NN | {fp}", "OneNN")):
         k, n = ident[key]["lobo"]["flat"]
         pct(f"{nm}Lobo", k / n)
         k, n = ident[key]["loso"]["flat"]
@@ -305,19 +307,19 @@ def verification_numbers(ax):
             num(f"Gen{tag}", r["genuine"], "{:d}")
             num(f"Imp{tag}", r["impostor"], "{:d}")
             ax.plot(r["far"] * 100, r["tpr"] * 100, ls, color=col, lw=1.3 if sf else 1.1,
-                    label=f"{'same session' if kind == 'same' else 'other day'}, "
-                          f"{'same family' if sf else 'all'}: {r['eer'] * 100:.1f}%")
+                    label=f"{'within session' if kind == 'same' else 'across days'}, "
+                          f"{'same' if sf else 'any'} family (EER {r['eer'] * 100:.1f}%)")
     ax.set(xlim=(0, 20), ylim=(0, 101), xlabel="false accept rate [%]",
            ylabel="true accept rate [%]")
-    ax.set_title("(a) verification ROC", loc="left")
-    ax.legend(loc="lower right", title="pairs, impostors: EER", handlelength=2.2)
+    ax.set_title("(a) verification", loc="left")
+    ax.legend(loc="lower right", handlelength=2.2)
     return out
 
 
 def openset_numbers(ax):
     res, raw = AO.evaluate(AO.load(FEAT), alternatives=False)
     rows = []
-    for (protocol, gate), r in res.items():
+    for (protocol, gate), r in sorted(res.items(), key=lambda kv: kv[0][0] == "across days"):
         b = r[AO.BASELINE]
         tag = f"{'Across' if protocol == 'across days' else 'Within'}{'Gated' if gate else 'Flat'}"
         pct(f"Os{tag}Eer", b["eer"])
@@ -334,15 +336,15 @@ def openset_numbers(ax):
         ax.step(b["fpir"] * 100, b["tpir"] * 100, where="post",
                 color=BLUE if protocol == "within session" else ORANGE,
                 ls="--" if gate else "-", lw=1.2,
-                label=f"{protocol}, {'gated' if gate else 'flat'}: {b['eer'] * 100:.0f}%")
+                label=f"{protocol}, {'gated' if gate else 'flat'} (EER {b['eer'] * 100:.1f}%)")
     N["TabOpenRows"] = "\n".join(rows)
     ps = AO.per_sensor(raw)
     for lab, n, ok, d, frac in ps:
         pct(f"OsClose{sid(lab)}", frac, 0)
     ax.set(xlabel="unknown bursts accepted [%]", ylabel="known bursts identified [%]",
            xlim=(0, 100), ylim=(0, 100))
-    ax.set_title("(b) measured open set, nearest centroid", loc="left")
-    ax.legend(loc="lower right", title="test: open-set EER", handlelength=2.2)
+    ax.set_title("(b) open set identification", loc="left")
+    ax.legend(loc="lower right", handlelength=2.2)
     sens, _ = AO.evaluate(AO.load(FEAT, label_col="label_live"), alternatives=False, boot=0)
     pct("SensOsAcrossFlatEer", sens[("across days", False)][AO.BASELINE]["eer"])
     pct("SensOsAcrossGatedEer", sens[("across days", True)][AO.BASELINE]["eer"])
@@ -380,13 +382,22 @@ def cars_numbers():
 
 
 # ----------------------------------------------------------------- figures
-def fig_fingerprint(lab, reps, rank):
-    fig, (a1, a2, a3) = plt.subplots(1, 3, figsize=(7.16, 2.1),
-                                     gridspec_kw={"width_ratios": [1.15, 1, 0.95]})
-    for mod, mk, col, lbl in (("FSK", "o", BLUE, "FSK"), ("ASK", "s", ORANGE, "ASK/OOK")):
+def fig_fingerprint(lab, reps):
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(3.4, 4.3),
+                                 gridspec_kw={"height_ratios": [1.1, 1]})
+    # (a) one colour per sensor, given in CFO order from tab20 with the dark
+    # shades first, so neighbouring sensors get different colours; colours
+    # repeat (63 sensors, 20 colours) and the marker shows the modulation
+    t20 = plt.get_cmap("tab20").colors
+    palette = list(t20[0::2]) + list(t20[1::2])
+    order = lab.groupby("label")["cfo_hz"].mean().sort_values().index
+    colour = {s: palette[i % len(palette)] for i, s in enumerate(order)}
+    for mod, mk, lbl in (("FSK", "o", "FSK"), ("ASK", "s", "ASK/OOK")):
         d = lab[lab["mod_est"] == mod]
-        a1.scatter(d["cfo_hz"] / 1e3, d["deviation_hz"] / 1e3, s=11, marker=mk, color=col,
-                   edgecolor="white", linewidth=0.4, zorder=3, label=f"{lbl} ({len(d)} bursts)")
+        a1.scatter(d["cfo_hz"] / 1e3, d["deviation_hz"] / 1e3, s=12, marker=mk,
+                   c=[colour[x] for x in d["label"]], edgecolor="white", linewidth=0.3,
+                   zorder=3)
+        a1.scatter([], [], s=12, marker=mk, color=INK2, label=f"{lbl} ({len(d)} bursts)")
     a1.set(xlabel="carrier frequency offset [kHz]", ylabel="FSK deviation [kHz]", ylim=(-3, 45))
     a1.set_title(f"(a) fingerprint space, {lab['label'].nunique()} sensors", loc="left")
     a1.legend(loc="center right", handletextpad=0.2)
@@ -412,34 +423,22 @@ def fig_fingerprint(lab, reps, rank):
     a2.set_title(f"(b) repeatability, {len(r)} sensor-sessions", loc="left")
     a2.legend(loc="upper left", handletextpad=0.2)
     a2.grid(axis="y", visible=False)
-
-    names = {"cfo_hz": "CFO", "deviation_hz": "deviation", "chip_rate_hz": "chip rate",
-             "obw_hz": "occupied BW", "rise_us": "rise time", "drift_hz": "turn-on drift",
-             "tone_asym_hz": "tone asymmetry"}
-    rk = rank.sort_values("ratio")
-    a3.barh([names[f] for f in rk["feature"]], rk["ratio"], color=INK2, height=0.6, zorder=3)
-    for i, v in enumerate(rk["ratio"]):
-        a3.text(v * 1.08, i, f"{v:.0f}" if v >= 10 else f"{v:.1f}", va="center", fontsize=6, color=INK)
-    a3.set_xscale("log")
-    a3.set(xlim=(0.8, 400), xlabel="between / within spread")
-    a3.set_title("(c) feature ranking", loc="left")
-    a3.grid(axis="y", visible=False)
-    fig.tight_layout(w_pad=0.8)
+    fig.tight_layout(h_pad=1.2)
     fig.savefig(os.path.join(HERE, "fingerprint.pdf"))
     plt.close(fig)
 
 
 def fig_decisions():
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.16, 2.3))
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(3.4, 4.6))
     verification_numbers(a1)
     openset_numbers(a2)
-    fig.tight_layout(w_pad=1.5)
+    fig.tight_layout(h_pad=1.2)
     fig.savefig(os.path.join(HERE, "decisions.pdf"))
     plt.close(fig)
 
 
 def fig_simulation(sim):
-    fig, axes = plt.subplots(1, 2, figsize=(7.16, 2.3))
+    fig, axes = plt.subplots(2, 1, figsize=(3.4, 4.9), sharex=True)
     for ax, kind, title in ((axes[0], "closed", "(a) simulated closed set"),
                             (axes[1], "open", "(b) simulated open set")):
         cars = np.array(sorted({n for n, _, _ in sim}))
@@ -450,14 +449,16 @@ def fig_simulation(sim):
                         marker={1: "o", 2: "s", 4: "^"}[k], ls="-" if i == 0 else "--",
                         color=WHEELS[k], ms=3.5, markeredgecolor="white", markeredgewidth=0.4,
                         label=f"{k} wheel{'s' if k > 1 else ''}, $\\sigma_w$ = {s} Hz")
-        ax.set(xscale="log", xlabel="enrolled cars", ylim=(-2, 102),
+        ax.set(xscale="log", ylim=(-2, 102),
                ylabel="misidentification [%]" if kind == "closed" else "open set EER [%]")
         ax.grid(which="minor", color=GRID, linewidth=0.3)
         ax.set_title(title, loc="left")
+    axes[1].set_xlabel("enrolled cars")
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.02),
-               columnspacing=1.2, handlelength=2.4)
-    fig.tight_layout(rect=(0, 0.13, 1, 1), w_pad=1.5)
+    keep = [0, 2, 4, 1, 3, 5]          # left column 20 Hz, right column 200 Hz
+    fig.legend([h[i] for i in keep], [l[i] for i in keep], loc="lower center", ncol=2,
+               bbox_to_anchor=(0.5, 0.0), columnspacing=1.2, handlelength=2.4)
+    fig.tight_layout(rect=(0, 0.11, 1, 1), h_pad=1.0)
     fig.savefig(os.path.join(HERE, "simulation.pdf"))
     plt.close(fig)
 
@@ -513,7 +514,7 @@ def main():
     identification_numbers()
     cars_numbers()
     synthetic_numbers()
-    fig_fingerprint(lab, reps, rank)
+    fig_fingerprint(lab, reps)
     fig_decisions()
     sim = CO.simulate()
     fig_simulation(sim)

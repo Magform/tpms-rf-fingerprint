@@ -39,7 +39,9 @@ def load(path=FEATURES, label_col="label"):
         lab = lab.where(lab != "", df[label_col].fillna(""))
     df = df[lab != ""].copy()
     y = lab[lab != ""].to_numpy(str)
-    return {"X": df[["cfo_hz", "deviation_hz"]].to_numpy(float), "y": y,
+    X = df[AC.FP].to_numpy(float)
+    X = np.where(np.isnan(X), np.nanmedian(X, axis=0), X)
+    return {"X": X, "y": y,
             "sess": df["file"].str.split("/").str[0].to_numpy(str),
             "proto": np.array([AC.family(v) for v in y]),
             "grp": df["mod_est"].to_numpy(str),
@@ -78,7 +80,7 @@ class Fold:
         # an SNR noise model var = c / snr (Cramer-Rao-like scaling)
         self.var, self.c = {}, {}
         for grp in ("FSK", "ASK"):
-            r2, rs, w = np.zeros(2), np.zeros(2), 0
+            r2, rs, w = np.zeros(X.shape[1]), np.zeros(X.shape[1]), 0
             for c, mu, n, cg in zip(self.cls, self.mu, self.n, self.cg):
                 if cg != grp or n < 2:
                     continue
@@ -94,7 +96,8 @@ class Fold:
                 self.var[grp], self.c[grp] = self.var[other], self.c[other]
         if self.var["FSK"] is None:
             for grp in ("FSK", "ASK"):
-                self.var[grp], self.c[grp] = np.full(2, FLOOR), np.full(2, FLOOR)
+                self.var[grp], self.c[grp] = (np.full(X.shape[1], FLOOR),
+                                              np.full(X.shape[1], FLOOR))
         self.cvar_hom = np.array([self.var[cg] / n for cg, n in zip(self.cg, self.n)])
         self.cvar_snr = np.array([
             np.mean([np.maximum(self.c[cg] / q, FLOOR) for q in snr[y == c]], 0) / n
@@ -146,7 +149,7 @@ def alt_scores(D, f, i, gate):
                 -np.sqrt(d2[o[0]] / d2[o[1]]) if len(o) > 1 else 0.0, f.cls[k[o[0]]])
         logn = -0.5 * d2 - 0.5 * np.log(2 * np.pi * S).sum(1)
         mus = f.mu[k]
-        H = (len(k) ** (-1 / 6) * (mus.std(0) if len(k) > 1 else np.full(2, 1e3))) ** 2
+        H = (len(k) ** (-1 / 6) * (mus.std(0) if len(k) > 1 else np.full(len(x), 1e3))) ** 2
         Sb = S + H
         lb = (-0.5 * (((x - mus) ** 2) / Sb).sum(1) - 0.5 * np.log(2 * np.pi * Sb).sum(1))
         j = np.argmax(logn)
@@ -299,10 +302,10 @@ def plot_measured(ax, res):
         b = r[BASELINE]
         ax.step(b["fpir"] * 100, b["tpir"] * 100, where="post",
                 color=COLORS[protocol], ls="--" if gate else "-",
-                label=f"{protocol}, {'gated' if gate else 'flat'}: {b['eer'] * 100:.0f}%")
+                label=f"{protocol}, {'gated' if gate else 'flat'} (EER {b['eer'] * 100:.1f}%)")
     ax.set(xlabel="unknown accepted [%]", ylabel="known identified [%]",
            xlim=(0, 100), ylim=(0, 100))
-    ax.legend(loc="lower right", title="open set EER", handlelength=1.6)
+    ax.legend(loc="lower right", handlelength=1.6)
 
 
 def main():

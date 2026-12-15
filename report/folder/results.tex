@@ -1,76 +1,81 @@
 \section{Results and Discussion}
 \label{sec:results}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/fingerprint.pdf}
-\caption{The hardware fingerprint, computed without the ID. (a)~Carrier frequency offset and FSK deviation of every labeled burst. ASK/OOK sensors lie on the line where the deviation is zero. Each color is one sensor. (b)~Standard deviation of the CFO within each of the 28 sensors heard at least twice, compared with the median distance between the mean CFO of a sensor and its nearest neighbor, and with the spread across sensors. (c)~Verification ROC on standardized CFO and deviation, for pairs from the same session and pairs from different days.}
-\label{fig:fingerprint}
-\end{figure*}
-
-\subsection{Tracking with the fixed ID}
-Our data confirm the premise of~\cite{refpaper}. Using the ID, all four repeated sensors are found again on a different day, and one of them (\texttt{Schrader-EG53MA4:S037}) was heard at 07:58 and at 07:55 on two consecutive mornings, the kind of routine that the reference paper extracts. Our volume is much smaller than theirs (151 frames against more than six million) for two main reasons. First we used one receiver for about three days, while they used five receivers for ten weeks. And second most sensors transmit only while the wheel turns~\cite{refpaper}, so a passing car is heard only for a few seconds, whereas the reference receivers faced a workplace parking lot with the same cars every day. Our question needs repeated bursts of the same sensors rather than volume, and our data contain them.
-
-\subsection{The hardware fingerprint}
-TPMS sensors use inexpensive crystals, so their carrier frequencies differ a lot. As Fig.~\ref{fig:fingerprint}a shows, the CFO of our sensors ranges from $-19$ to $+26$~kHz ($-45$ to $+59$~ppm), with a standard deviation across sensors of 8.5~kHz. The bursts of a single sensor, instead, stay very close to each other. For FSK sensors the median standard deviation within a sensor is 18~Hz (0.04~ppm), and 17 of the 22 FSK sensors heard more than once stay below 30~Hz (Fig.~\ref{fig:fingerprint}b). The spread across sensors is about 180 times the spread within a sensor, and the same holds for the FSK deviation. The two features are almost uncorrelated ($|r| \le 0.22$), so the deviation adds a second, independent dimension to the CFO. The other features are much weaker. For OBW, rise time, settling drift, symbol rate and tone asymmetry the same ratio is only between 1 and 7, so our final model uses only the CFO and the deviation.
-
-ASK/OOK sensors are less repeatable, with a CFO standard deviation between 61 and 691~Hz. Their bursts last only 0.24 to 0.5~ms instead of 8 to 10~ms (Table~\ref{tab:dataset}), which gives about 500 samples and spectral bins several kHz wide. The short Schrader-EG53MA4 frames are therefore the least precise.
-
-Fig.~\ref{fig:fingerprint}b also shows the limit of a single feature. The median gap between the mean CFO of a sensor and its nearest neighbor is only 165~Hz (10th percentile 18~Hz), so with 58 sensors in a band of $\pm25$~kHz the CFO alone already has near collisions. Ford \texttt{S018} and \texttt{S069}, for instance, differ by 11~Hz in CFO and 4~Hz in deviation and cannot be told apart.
-
-\begin{table}[h]
-\caption{The four sensors heard in two sessions, with the CFO std within each session and the shift of the session mean across days ($^\dagger$low SNR).}
-\label{tab:crossday}
-\centering
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}llcccr@{}}
-\toprule
-Sensor & Mod. & Gap [h] & $n$ & Within [Hz] & Shift [Hz] \\
-\midrule
-Ford:S010           & FSK & 28 & 3 + 3 & 4 / 8      & 11  \\
-Renault-0435R:S021  & FSK & 54 & 5 + 4 & 30 / 20    & 285 \\
-Ford:S001$^\dagger$ & FSK & 28 & 1 + 4 & n/a / 374  & 497 \\
-Schrader-EG53MA4:S037 & ASK & 24 & 4 + 4 & 600 / 827 & 323 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Stability across days}
-Table~\ref{tab:crossday} shows how the four sensors changed across days. Ford \texttt{S010} moved by 11~Hz in 28~h, which is no more than its scatter within a session. Renault \texttt{S021} moved by 285~Hz in 54~h, although each of its sessions was tight (20 to 30~Hz). Ford \texttt{S001}, which has a low SNR, and the ASK sensor \texttt{S037} moved by 300 to 500~Hz, comparable with their noise within a session. Across days the measurement noise is therefore between 10 and 500~Hz rather than 18~Hz, but it remains one to three orders of magnitude below the spread across sensors.
-
-\subsection{Recognizing sensors without the ID}
-For verification (Fig.~\ref{fig:fingerprint}c), standardized CFO and deviation reach an EER of 4.3\% within a session (115 genuine and 966 impostor pairs) and 4.4\% across days (49 and 6620 pairs), so we see no degradation across days. Closed set identification (Table~\ref{tab:classify}) assumes that the burst comes from an enrolled sensor. In this setting the nearest centroid finds the right sensor among 58 in 83.2\% of the LOBO trials, and in 88.4\% when gated by decoder family, while chance is below 2\%. Across days (LOSO) it recognizes 25 of 28 bursts (89.3\%) among 46 to 57 enrolled candidates, using only the hardware. All three LOSO errors involve the noisy sensors of Table~\ref{tab:crossday}. The only first day burst of \texttt{S001} lies 14~Hz from Ford \texttt{S038} but 497~Hz from its own centroid of the second day, and \texttt{S037} is twice taken for \texttt{S014}, an ASK sensor of the same family that lies within its scatter. Every clean FSK sensor is recognized.
-
-\begin{table}[h]
-\caption{Closed set identification accuracy [\%] on CFO and deviation.}
-\label{tab:classify}
-\centering
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lccc@{}}
-\toprule
-Model & LOBO & LOBO gated & LOSO (across days) \\
-\midrule
-Nearest centroid          & \textbf{83.2} & \textbf{88.4} & \textbf{89.3} \\
-1-NN                      & 80.0 & 84.2 & 82.1 \\
-Random forest, 5 features & 72   & n/a  & n/a  \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The simplest model gave the best results. 1-NN is worse because a single noisy burst can attract a query, while the centroid averages that burst with the others. The random forest on all five hardware features drops to 72\%, because the weak features add noise rather than information. 
-
-
-\subsection{Scaling to many cars}
-Fig.~\ref{fig:collision} extrapolates the results to larger populations. With $\sigma_w = 15$~Hz, the CFO of a single wheel is misidentified 28\% of the time among 100 cars and 79\% among 1000, and with $\sigma_w = 500$~Hz it already fails 91\% of the time among 100 cars. The fingerprint of the whole car makes no error in 4000 trials up to 10\,000 cars at $\sigma_w = 15$~Hz. At $\sigma_w = 500$~Hz it fails 2.3\% of the time among 100 cars, 19\% among 1000 and 55\% among 10\,000. The model is pessimistic in two respects, because it ignores the deviation and uses a narrower CFO spread than measured. It is optimistic in one, because it treats the four wheels as independent, whereas the four sensors of a car may come from the same production batch. In practice, randomized IDs would make \emph{mass} tracking across a city by CFO alone unreliable. They would not prevent \emph{targeted} tracking, such as checking whether a known car is at home, at work or on a given road against a few hundred candidates, as long as the decision is taken per car and not per burst (Sec.~\ref{sec:openset}).
 \begin{figure}[h]
 \centering
-\includegraphics[width=\columnwidth]{figures/collision.pdf}
-\caption{Simulated closed set misidentification as a function of the number of enrolled cars, for decisions on a single wheel and on the whole car, using the measured CFO statistics ($\sigma_w$ is the measurement noise, 15~Hz for clean FSK and 500~Hz for ASK or low SNR). Fig.~\ref{fig:openset}b shows the open set for the same trials.}
-\label{fig:collision}
+\includegraphics[width=\columnwidth]{figures/fingerprint.pdf}
+\caption{The hardware fingerprint, computed without the ID. (a)~CFO and FSK deviation of every labeled burst. Bursts of the same sensor share a color, and colors repeat across sensors. ASK/OOK sensors lie on the line where the deviation is zero. (b)~Standard deviation of the CFO within a session for every sensor heard at least twice in it, compared with the median distance between the mean CFO of a sensor and its nearest neighbor and with the spread across sensors.}
+\label{fig:fingerprint}
 \end{figure}
 
+\subsection{Tracking with the fixed ID}
+Our data agree with the premise of~\cite{refpaper}, since using the ID all \NCross{} sensors heard in two sessions are found again on another day. One of them (\texttt{Schrader-EG53MA4:S037}) was heard at 07:58 and at 07:55 on two consecutive mornings, the kind of routine that the reference paper extracts. We collected far fewer frames than the reference paper (\NPackages{} against more than six million). We used one receiver for \CaptureHours~h instead of five receivers for ten weeks, and a sensor sends only a short group of frames at a time. Our question, however, needs repeated bursts of the same sensors rather than volume, and our data contain them.
+
+\subsection{The hardware fingerprint}
+\label{sec:fingerprint}
+As Fig.~\ref{fig:fingerprint}a shows, the CFO of our sensors ranges from $\CfoMinK$ to $\CfoMaxK$~kHz ($\CfoMinPpm$ to $\CfoMaxPpm$~ppm), with a standard deviation across sensors of \SigmaBetweenK~kHz. Repeated bursts of a sensor within a session stay very close to each other (Fig.~\ref{fig:fingerprint}b). The median standard deviation of the CFO is \RepFSK~Hz for FSK sensors (\RepFSKN{} sensor-sessions, \RepFSKBelow{} of them below 30~Hz) and \RepASK~Hz for ASK sensors (\RepASKN, all below \RepASKMax~Hz). The Doppler shift of a car driving past at 30 to 50~km/h is of the same order ($\pm12$ to $\pm20$~Hz). For moving cars, part of this spread may therefore come from motion rather than from the measurement. Within a family, the spread across sensors is \RatioCfo{} times the pooled spread within a session for the CFO and \RatioDev{} times for the deviation, and the two features are only weakly correlated ($|r| = \CorrDev$).
+
+The chip rate is a third useful feature, with a ratio of \RatioChip{} and $|r| = \CorrChip$. The FSK sensors send about \ChipFSKK{} kchip/s, but sensors of the same family differ by \BetweenChip~Hz, while repeated bursts of a sensor agree within \WithinChip~Hz. For at least one sensor the data clock does not seem to come from the RF crystal, because between days the chip rate of Ford \texttt{S010} changed by \ChipShiftSTen~Hz (\ChipShiftPpmSTen~ppm), while its carrier moved by only \ShiftPpmSTen~ppm. The four shape features are weak, with ratios between \WeakRatioMin{} and \WeakRatioMax. For example, the OBW of FSK sensors is \ObwFSKK~kHz and, after subtracting the noise, it no longer follows the SNR ($|\rho| = \ObwSnrRho$), but it varies within a sensor almost as much as between sensors. We therefore use the CFO, the deviation and the chip rate as the fingerprint.
+
+Fig.~\ref{fig:fingerprint}b also shows the limit of a single feature, since the median gap between the mean CFO of a sensor and its nearest neighbor is only \NNGapMedian~Hz (10th percentile \NNGapPten~Hz). With \NSensors{} sensors in a band of $\pm25$~kHz the CFO alone already has near collisions. The closest pair, \ClosePairFam{} \texttt{\ClosePairA} and \texttt{\ClosePairB}, differ by only \ClosePairDc~Hz in CFO and \ClosePairDd~Hz in deviation, but by \ClosePairDr~Hz in chip rate.
+
 \begin{table}[h]
-\caption{Open set identification [\%] with the nearest centroid of Table~\ref{tab:classify} and a rejection threshold. TPIR is measured with 5\% of the unknown bursts accepted.}
+\caption{The sensors heard on two days, with the gap between the sessions, the bursts per session, the CFO std within each session and the change of the session means of CFO, deviation and chip rate.}
+\label{tab:crossday}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llcccrrr@{}}
+\toprule
+ & & Gap & & Within & \multicolumn{3}{c}{Change [Hz]} \\
+\cmidrule(l){6-8}
+Sensor & Mod. & [h] & $n$ & [Hz] & CFO & Dev. & Chip \\
+\midrule
+\TabCrossRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Stability across days and temperature}
+\label{sec:stability}
+Table~\ref{tab:crossday} shows how the three sensors heard on two days changed. Ford \texttt{S010} moved by \ShiftSTen~Hz in \GapSTen~h, about twice its spread within a session. The ASK sensor \texttt{S037} moved by \ShiftSThirtyseven~Hz in \GapSThirtyseven~h, more than ten times its very small spread within a session. Renault \texttt{S021} moved by \ShiftSTwentyone~Hz in about \GapSTwentyone~h, although its deviation and chip rate stayed the same and it reported the same temperature (7~$^\circ$C) in both sessions, so only its carrier moved, by \ShiftPpmSTwentyone~ppm.
+
+Temperature can move the carrier much more, as Ford \texttt{S001} shows. It sent \TempHotN{} frames reporting \TempHot~$^\circ$C, whose CFOs lie within \TempHotSpread~Hz, and later in the same session it sent a frame reporting \TempCold~$^\circ$C, with a CFO \TempStep~Hz higher, while its deviation and chip rate changed by only \TempDevSpread{} and \TempChipSpread~Hz. That is \TempSlope~Hz/$^\circ$C (\TempSlopePpm~ppm/$^\circ$C), consistent with a crystal operating far from its turnover temperature. At this rate, a seasonal change of 20 to 30~$^\circ$C would move the sensor by several kilohertz. We cannot model the effect, because only one sensor shows it and the temperature field of \OddTempSensors{} Ford sensors is implausible (down to $\OddTempMin$~$^\circ$C in November). At constant temperature the change between days is between \ShiftSTen{} and \ShiftSTwentyone~Hz, a range that sets the two noise levels of our simulation and is still far below the spread of \SigmaBetweenK~kHz across sensors.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/decisions.pdf}
+\caption{Measured decisions on CFO, deviation and chip rate. (a)~Verification ROC for pairs within a session and across days, with impostors of the same decoder family (solid) or of any family (dotted). (b)~Open set identification with the nearest centroid and a rejection threshold, showing the known bursts identified correctly against the unknown bursts accepted for the four tests of Table~\ref{tab:openset}.}
+\label{fig:decisions}
+\end{figure}
+
+\subsection{Recognizing sensors without the ID}
+\label{sec:recognition}
+For verification (Fig.~\ref{fig:decisions}a), the fingerprint reaches an EER of \EerSameFam\% within a session (95\% interval \EerSameFamLo{} to \EerSameFamHi\%, with \GenSameFam{} genuine and \ImpSameFam{} same-family impostor pairs). Across days the EER is \EerCrossFam\% (\EerCrossFamLo{} to \EerCrossFamHi\%), from \GenCrossFam{} genuine pairs of \NCross{} sensors. With impostors of any family the EERs are \EerSameAll\% and \EerCrossAll\%, as most of the added pairs are trivially different.
+
+For identification (Table~\ref{tab:identification}), the nearest centroid finds the right sensor among the \NSensors{} candidates for \NCLoboK{} of \NCLoboN{} bursts in LOBO (\NCLobo\%), while chance is below 2\%. The only error is the cold frame of \texttt{S001}, taken for Ford \texttt{S038}. Without the chip rate, the nearest centroid would also take both bursts of \texttt{\ClosePairA} for \texttt{\ClosePairB}. Across days (LOSO), the nearest centroid recognizes all \NCLosoK{} bursts of the \NCross{} sensors among 47 to 62 enrolled candidates, using only the hardware. Gating by decoder family changes nothing, because all errors happen within a family.
+
+\begin{table}[h]
+\caption{Closed set identification accuracy [\%]. The six features are those of Sec.~\ref{sec:features} without the tone asymmetry.}
+\label{tab:identification}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Model & Features & LOBO & LOBO gated & LOSO \\
+\midrule
+\TabIdentRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The simplest model gave the best results, as the random forest reaches \RFthreeLobo\% on the same three features, probably because one to nine bursts per sensor are not enough to learn \NSensors{} classes. On all six hardware features it reaches \RFsixLobo\%, so the weak features seem to add noise rather than information. With a plain Euclidean distance they hurt even more (\NCsixLobo\%). If we give the SNR and the burst duration to the random forest, they become its \LeakRankDur rd and \LeakRankSnr th most important features, which is exactly the leakage we excluded on purpose.
+
+These results rest on few sensors, and if we also accept the \NLiveOnly{} live-only labels, \texttt{S001} becomes a fourth sensor heard on two days. Its only frame of the first day reported 16~$^\circ$C and is taken for Ford \texttt{S038} (LOSO \SensLosoK{} of \SensLosoN), while the EER across days rises to \SensEerCross\%. \texttt{S001}, \texttt{S038} and Ford \texttt{S002} are the only three of our \NSensors{} sensors with a deviation between 35.3 and 35.4~kHz. \texttt{S001} was heard within 35~s of \texttt{S038} and within 3~s of \texttt{S002}, so the three are probably wheels of the same car, in which case this error would not matter for tracking the car.
+
+\begin{table}[h]
+\caption{Open set identification [\%] with the nearest centroid of Table~\ref{tab:identification} and a rejection threshold. 95\% intervals of the EER from a bootstrap over sensors. TPIR is measured with 5\% of the unknown bursts accepted.}
 \label{tab:openset}
 \centering
 \footnotesize
@@ -79,32 +84,31 @@ Fig.~\ref{fig:collision} extrapolates the results to larger populations. With $\
 \toprule
 Test & Known / unknown & Closed & EER & TPIR \\
 \midrule
-Across days, flat  & 28 / 97  & 89.3 & 43.1 & 21.4 \\
-Across days, gated & 28 / 97  & 89.3 & 29.2 & 7.1  \\
-Same day, flat     & 95 / 125 & 83.2 & 28.2 & 43.2 \\
-Same day, gated    & 95 / 125 & 88.4 & 30.5 & 21.1 \\
+\TabOpenRows
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure*}[h]
-\centering
-\includegraphics[width=\textwidth]{figures/openset.pdf}
-\caption{Open set results. (a)~Measured relation between the fraction of known bursts correctly identified and the fraction of unknown bursts accepted, for the nearest centroid with a rejection threshold in the four tests of Table~\ref{tab:openset}. (b)~Simulated open set EER as a function of the number of enrolled cars, for decisions on a single wheel and on the whole car, using the CFO only and the same trials as Fig.~\ref{fig:collision}.}
-\label{fig:openset}
-\end{figure*}
-
 \subsection{Open set identification}
 \label{sec:openset}
-With the rejection threshold of Sec.~\ref{sec:models} the results are much worse (Table~\ref{tab:openset} and Fig.~\ref{fig:openset}a). The open set EER is between 28\% and 31\% within a session and between 29\% and 43\% across days, and when at most 5\% of the unknown bursts may be accepted, only 7\% to 21\% of the known bursts are identified across days. An unknown sensor only has to fall close to any of the about 50 enrolled sensors, and with a median gap of 165~Hz between sensors and shifts across days of up to 500~Hz, many do. A pairwise error of a few percent, repeated over 50 candidates, becomes a large error, which explains why the pairwise EER of Fig.~\ref{fig:fingerprint}c is so much lower. The result also depends on the sensor. Across days, only 3\% of the unknown bursts fall closer to an enrolled sensor than Ford \texttt{S010} (clean FSK) falls to its own centroid, against 42\% to 52\% for the drifted \texttt{S021}, the ASK sensor \texttt{S037} and \texttt{S001}, which has a low SNR.
+Deciding whether a burst comes from an enrolled sensor at all is harder (Table~\ref{tab:openset} and Fig.~\ref{fig:decisions}b). With a rejection threshold, the open set EER is \OsWithinFlatEer\% within a session and \OsAcrossFlatEer\% across days (\OsAcrossGatedEer\% gated). When at most 5\% of the unknown bursts may be accepted, \OsWithinFlatTpir\% of the known bursts are identified within a session and \OsAcrossFlatTpir\% across days. An unknown sensor only has to fall close to one of the 47 to 62 enrolled sensors, and with a median gap of \NNGapMedian~Hz between sensors, a sensor whose carrier moved by a few hundred hertz is easily confused. Across days, no unknown burst falls closer to an enrolled sensor than \texttt{S010} and \texttt{S037} fall to their own centroids, while \OsCloseSTwentyone\% of them do for \texttt{S021}, which moved by \ShiftSTwentyone~Hz. With the live-only labels and the temperature-shifted \texttt{S001}, the EER across days rises to \SensOsAcrossFlatEer\%. A single burst gives only three numbers, and this is where the attack is weakest.
 
-The problem is the little information carried by a single burst, which gives only two numbers, so unknown sensors overlap with known sensors that drifted.
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/simulation.pdf}
+\caption{Simulated identification with the CFO only, against the number of enrolled cars, when 1, 2 or 4 wheels of a car are heard ($\sigma_w$ is the difference between a new measurement and the enrolled fingerprint). (a)~Closed set misidentification. (b)~Open set EER, with an unknown car in every trial.}
+\label{fig:simulation}
+\end{figure}
 
-More information per decision helps. In the open set version of the simulation (Fig.~\ref{fig:openset}b), an unknown car has to match all four wheels of some enrolled car. With 50 enrolled cars and $\sigma_w = 500$~Hz, the open set EER falls from 88\% for a single wheel to 5.8\% for the whole car. With the same noise it is 13\% for 200 cars and 31\% for 1000 cars, and with $\sigma_w = 15$~Hz the whole car stays below 0.1\% up to 10\,000 cars. The simulation uses only the CFO. For 12 cars, which gives 48 enrolled sensors as in our data, it predicts a single wheel EER of 9.7\% at $\sigma_w = 15$~Hz and 67\% at 500~Hz, and the 43\% we measured across days with the deviation included lies between the two. It assumes, however, that all four wheels are heard, that their offsets are independent and that the bursts of one passage can be grouped without IDs. We could not test these assumptions, because we do not know which of our sensors belong to the same car.
+\subsection{Scaling to many cars and the wheels of a car}
+\label{sec:scaling}
+Fig.~\ref{fig:simulation} extrapolates the results to larger populations, where a single wheel fails quickly. With $\sigma_w = 20$~Hz it is misidentified \SimOneLowHundredClosed\% of the time among 100 cars and \SimOneLowThousandClosed\% among 1000, and with $\sigma_w = 200$~Hz already \SimOneHighFiftyClosed\% among 50 cars. More wheels help a lot, and with two wheels and $\sigma_w = 200$~Hz, the misidentification is \SimTwoHighFiftyClosed\% among 50 cars and the open set EER \SimTwoHighFiftyOpen\%. With four wheels the misidentification is \SimFourHighThousandClosed\% among 1000 cars, and the open set EER is \SimFourHighFiftyOpen\% among 50 cars and \SimFourHighThousandOpen\% among 1000. If temperature moved the carriers by about 1~kHz, even four wheels would give an open set EER of \SimFourTempHzFiftyOpen\% among 50 cars.
+
+Hearing several wheels of a car is not easy, though. In our recordings we grouped the frames of one decoder family that followed each other within 5~s. Such a group came from a single sensor in \PassKOne{} of \NPassages{} cases (\PassOneShare\%), from two in \PassKTwo{}, from three in \PassKThree{} and never from four. Likely reasons are that a sensor transmits only a few frames at a time and that the far side of a car may be shadowed. A whole-car fingerprint therefore needs several passages, or a receiver where cars start and stop, for example next to the home of the target. The simulation also assumes that the wheels of a car have independent CFOs. The \CarPairs{} pairs of same-family sensors heard within 5~s of each other, which are candidate wheels of one car, are not closer in CFO than the other pairs (median \CarGapMedian{} against \OtherGapMedian~Hz, $p = \CarP$). Our data therefore give no evidence against independence.
 
 \subsection{Discussion and limitations}
-The countermeasures proposed in~\cite{refpaper,vaszary} protect the data link layer, but the identity is also present in the analog front end. A TPMS crystal can be tens of ppm off, yet from day to day it stays within about one ppm of that offset. The deviation is fixed by component tolerances, and an FSK burst of 8 to 10~ms is long enough to measure its frequency to about 10~Hz. Calibration was necessary,  without the LTE correction, the error of the receiver itself (837 to 889~Hz, drifting by up to 40~Hz within a session) would hide the scatter of the FSK sensors, and fingerprints taken by different receivers of a network such as the one in~\cite{refpaper} could not be compared.
+The countermeasures proposed in~\cite{refpaper,vaszary} protect the data link layer, but the identity is also present in the analog front end. Within a session, a carrier tens of ppm off its nominal frequency is reproduced within about 0.02~ppm, the deviation within tens of hertz and, for some sensors, the chip rate within a few hertz. Calibration was necessary, because without the LTE correction the error of the receiver itself (\RxHzMin{} to \RxHzMax~Hz, drifting by up to 40~Hz within a session) would hide this scatter. Without it, fingerprints taken by different receivers of a network such as the one in~\cite{refpaper} could not be compared either.
 
-Our evidence has limits. Only four sensors were seen on two days, at most 2.3 days apart and all in the middle of November. Crystal frequency depends on temperature, so seasonal changes may shift the CFO more than we observed. TPMS frames report the temperature of the sensor, which could be used for compensation, but our data contain too little temperature variation to model it. The Doppler shift of a car at 50~km/h is at most 20~Hz (about 40~Hz for the rotating sensor), comparable with the scatter of the FSK sensors. The open set evaluation relies on only 28 known bursts across days from four sensors, three of which are noisy, so one burst changes a rate by 3.6 points and the results across days are uncertain and probably pessimistic. Its threshold is also global, because thresholds per sensor would need many more repeated bursts of each sensor. Finally, we had a single receiver and 58 sensors, so the behavior of large populations is modeled rather than measured, and the same holds for the open set result at car level.
+Our evidence has clear limits. Only three sensors (four with a live-only label) were heard on two days, at most 2.3 days apart and all in the middle of November. The second session of \texttt{S021} ran without a synchronized clock, so its gap is approximate. Temperature changes, as \texttt{S001} shows, are probably the largest threat to linking over weeks or seasons, and the Doppler shift of a moving car ($\pm20$~Hz at 50~km/h) adds to the scatter. We had no independent test set, so the features, the distance and the model were chosen on the same data that we evaluate, and all rates may be optimistic. Finally, we used one receiver at one site and \NSensors{} sensors, so the behavior of large populations is modeled, not measured.
 
-An effective countermeasure has to randomize the physical layer as well as the ID. Possible measures are a random carrier offset of several kilohertz per frame (car receivers already accept the spread of $\pm25$~kHz that we observe), a dithered deviation, randomized transmission times that prevent grouping the four wheels, and fewer transmissions while the car is parked. Encryption alone~\cite{kilcoyne} leaves the waveform unchanged and therefore does not prevent this attack.
+An effective countermeasure would have to randomize the physical layer as well as the ID. Possible measures are a random carrier offset of several kilohertz per frame and a dithered deviation and chip rate, which car receivers would tolerate since they already accept the spread of $\pm25$~kHz that we observe. Randomized transmission times would prevent grouping the wheels of a car, and the sensors could transmit less while the car is parked. Encryption alone~\cite{kilcoyne} leaves the waveform unchanged and does not prevent this attack.

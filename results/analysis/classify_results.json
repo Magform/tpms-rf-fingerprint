@@ -35,20 +35,20 @@
    "genuine_sensors": 34
   },
   "cross|all": {
-   "eer": 0.0015120967741935054,
+   "eer": 0.0014490927419354982,
    "ci": [
     0.0,
-    0.007466886310636439
+    0.007330188463917385
    ],
    "genuine": 45,
    "impostor": 7936,
    "genuine_sensors": 3
   },
   "cross|family": {
-   "eer": 0.01900207237366497,
+   "eer": 0.018643392316276153,
    "ci": [
     0.0,
-    0.04925290471324517
+    0.047935754613156856
    ],
    "genuine": 45,
    "impostor": 1394,
@@ -56,126 +56,6 @@
   }
  },
  "identification": {
-  "nearest centroid | cfo+deviation": {
-   "lobo": {
-    "flat": [
-     105,
-     108
-    ],
-    "gated": [
-     105,
-     108
-    ]
-   },
-   "loso": {
-    "flat": [
-     23,
-     23
-    ],
-    "gated": [
-     23,
-     23
-    ]
-   },
-   "loso_per_sensor": [
-    [
-     "Ford:S010",
-     false,
-     6,
-     6
-    ],
-    [
-     "Ford:S010",
-     true,
-     6,
-     6
-    ],
-    [
-     "Renault-0435R:S021",
-     false,
-     9,
-     9
-    ],
-    [
-     "Renault-0435R:S021",
-     true,
-     9,
-     9
-    ],
-    [
-     "Schrader-EG53MA4:S037",
-     false,
-     8,
-     8
-    ],
-    [
-     "Schrader-EG53MA4:S037",
-     true,
-     8,
-     8
-    ]
-   ]
-  },
-  "1-NN | cfo+deviation": {
-   "lobo": {
-    "flat": [
-     105,
-     108
-    ],
-    "gated": [
-     105,
-     108
-    ]
-   },
-   "loso": {
-    "flat": [
-     23,
-     23
-    ],
-    "gated": [
-     23,
-     23
-    ]
-   },
-   "loso_per_sensor": [
-    [
-     "Ford:S010",
-     false,
-     6,
-     6
-    ],
-    [
-     "Ford:S010",
-     true,
-     6,
-     6
-    ],
-    [
-     "Renault-0435R:S021",
-     false,
-     9,
-     9
-    ],
-    [
-     "Renault-0435R:S021",
-     true,
-     9,
-     9
-    ],
-    [
-     "Schrader-EG53MA4:S037",
-     false,
-     8,
-     8
-    ],
-    [
-     "Schrader-EG53MA4:S037",
-     true,
-     8,
-     8
-    ]
-   ]
-  },
   "nearest centroid | cfo+deviation+chip_rate": {
    "lobo": {
     "flat": [
@@ -184,6 +64,126 @@
     ],
     "gated": [
      107,
+     108
+    ]
+   },
+   "loso": {
+    "flat": [
+     23,
+     23
+    ],
+    "gated": [
+     23,
+     23
+    ]
+   },
+   "loso_per_sensor": [
+    [
+     "Ford:S010",
+     false,
+     6,
+     6
+    ],
+    [
+     "Ford:S010",
+     true,
+     6,
+     6
+    ],
+    [
+     "Renault-0435R:S021",
+     false,
+     9,
+     9
+    ],
+    [
+     "Renault-0435R:S021",
+     true,
+     9,
+     9
+    ],
+    [
+     "Schrader-EG53MA4:S037",
+     false,
+     8,
+     8
+    ],
+    [
+     "Schrader-EG53MA4:S037",
+     true,
+     8,
+     8
+    ]
+   ]
+  },
+  "1-NN | cfo+deviation+chip_rate": {
+   "lobo": {
+    "flat": [
+     107,
+     108
+    ],
+    "gated": [
+     107,
+     108
+    ]
+   },
+   "loso": {
+    "flat": [
+     23,
+     23
+    ],
+    "gated": [
+     23,
+     23
+    ]
+   },
+   "loso_per_sensor": [
+    [
+     "Ford:S010",
+     false,
+     6,
+     6
+    ],
+    [
+     "Ford:S010",
+     true,
+     6,
+     6
+    ],
+    [
+     "Renault-0435R:S021",
+     false,
+     9,
+     9
+    ],
+    [
+     "Renault-0435R:S021",
+     true,
+     9,
+     9
+    ],
+    [
+     "Schrader-EG53MA4:S037",
+     false,
+     8,
+     8
+    ],
+    [
+     "Schrader-EG53MA4:S037",
+     true,
+     8,
+     8
+    ]
+   ]
+  },
+  "nearest centroid | cfo+deviation": {
+   "lobo": {
+    "flat": [
+     105,
+     108
+    ],
+    "gated": [
+     105,
      108
     ]
    },
@@ -296,24 +296,24 @@
     ]
    ]
   },
-  "random forest | cfo+deviation": {
+  "random forest | cfo+deviation+chip_rate": {
    "lobo": {
     "flat": [
-     85,
+     88,
      108
     ],
     "gated": [
-     86,
+     90,
      108
     ]
    },
    "loso": {
     "flat": [
-     22,
+     23,
      23
     ],
     "gated": [
-     22,
+     23,
      23
     ]
    },
@@ -321,13 +321,13 @@
     [
      "Ford:S010",
      false,
-     5,
+     6,
      6
     ],
     [
      "Ford:S010",
      true,
-     5,
+     6,
      6
     ],
     [
@@ -359,21 +359,21 @@
   "random forest | cfo+deviation+chip_rate+obw+rise+drift": {
    "lobo": {
     "flat": [
-     74,
+     73,
      108
     ],
     "gated": [
-     77,
+     75,
      108
     ]
    },
    "loso": {
     "flat": [
-     22,
+     21,
      23
     ],
     "gated": [
-     22,
+     21,
      23
     ]
    },
@@ -405,13 +405,13 @@
     [
      "Schrader-EG53MA4:S037",
      false,
-     8,
+     7,
      8
     ],
     [
      "Schrader-EG53MA4:S037",
      true,
-     8,
+     7,
      8
     ]
    ]
@@ -421,11 +421,11 @@
   "n_bursts": 142,
   "lobo": {
    "flat": [
-    108,
+    110,
     112
    ],
    "gated": [
-    108,
+    110,
     112
    ]
   },
